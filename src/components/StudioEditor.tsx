@@ -12,6 +12,7 @@ import {
   Image as ImageIcon,
   Languages,
   Layout,
+  Link2,
   Maximize2,
   Monitor,
   Moon,
@@ -25,12 +26,17 @@ import {
   Tablet,
   Trash2,
   Upload,
+  User,
   Waves,
   Zap,
 } from 'lucide-react';
 import { ALL_AR_FONTS, ALL_EN_FONTS, TYPOGRAPHY_PERSONAS } from '../data/i18n';
 import {
   applyTypographyPersona,
+  FULL_SIDEBAR_ITEMS_AR,
+  FULL_SIDEBAR_ITEMS_EN,
+  FULL_TOPNAV_LINKS_AR,
+  FULL_TOPNAV_LINKS_EN,
   GENERATED_IMAGES,
   getThemeMotionNature,
   SAMPLE_VIDEO_PRESETS,
@@ -40,6 +46,7 @@ import {
   toggleConfigLightDark,
   TOP_NAV_STYLES,
 } from '../data/themes';
+import { uploadFileToServer } from '../utils/analytics';
 import { ColorLibrariesStudio } from './ColorLibrariesStudio';
 import {
   ImagePlacement,
@@ -121,6 +128,8 @@ export const StudioEditor: React.FC<StudioEditorProps> = ({
   const [viewport, setViewport] = useState<ViewportSize>('desktop');
   const [savedNotice, setSavedNotice] = useState(false);
   const [dragState, setDragState] = useState<{ listKey: string; index: number } | null>(null);
+  const [uploadingFileIdx, setUploadingFileIdx] = useState<number | null>(null);
+  const [fileUploadNotice, setFileUploadNotice] = useState<string | null>(null);
   const themeNature = getThemeMotionNature(config.themeId);
   const isKineticTheme = themeNature === 'kinetic';
 
@@ -129,7 +138,7 @@ export const StudioEditor: React.FC<StudioEditorProps> = ({
     video: isAr ? 'مشغّل الفيديو الذكي' : 'Smart Video Showcase',
     features: isAr ? 'قسم المميزات والقدرات' : 'Features Grid',
     gallery: isAr ? 'معرض الأعمال والمنتجات' : 'Gallery & Products',
-    downloads: isAr ? 'ملفات PDF القابلة للتحميل' : 'Downloadable PDF Files',
+    downloads: isAr ? 'مركز الملفات والتحميلات' : 'Downloadable Files & Docs',
     pricing: isAr ? 'باقات الأسعار والاشتراك' : 'Pricing Plans',
     testimonials: isAr ? 'آراء العملاء والتوصيات' : 'Testimonials',
   };
@@ -145,7 +154,7 @@ export const StudioEditor: React.FC<StudioEditorProps> = ({
     { id: 'offers', label: isAr ? 'العروض التفاعلية' : 'Promo Offers', icon: Gift },
     { id: 'colors', label: isAr ? 'الألوان والأحجام' : 'Colors & Type', icon: Palette },
     { id: 'motion', label: isAr ? 'الحركات والماركي' : 'Motion & 3D', icon: Zap },
-    { id: 'sections', label: isAr ? 'PDF والترتيب' : 'Order & PDFs', icon: Eye },
+    { id: 'sections', label: isAr ? 'الملفات والترتيب' : 'Order & Files', icon: Eye },
     { id: 'social', label: isAr ? 'التواصل' : 'Social & WA', icon: Share2 },
   ];
 
@@ -178,7 +187,14 @@ export const StudioEditor: React.FC<StudioEditorProps> = ({
 
   const handleFileUpload = (
     e: React.ChangeEvent<HTMLInputElement>,
-    target: 'hero' | 'logo' | 'poster' | { extraIdx: number } | { galleryIdx: number }
+    target:
+      | 'hero'
+      | 'logo'
+      | 'poster'
+      | 'banner'
+      | 'avatar'
+      | { extraIdx: number }
+      | { galleryIdx: number }
   ) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -188,6 +204,8 @@ export const StudioEditor: React.FC<StudioEditorProps> = ({
       if (!result) return;
       onChange((prev) => {
         if (target === 'logo') return { ...prev, logoUrl: result };
+        if (target === 'banner') return { ...prev, bannerImageUrl: result };
+        if (target === 'avatar') return { ...prev, artistAvatarUrl: result };
         if (target === 'poster') return { ...prev, video: { ...prev.video, posterUrl: result } };
         if (target === 'hero') return { ...prev, heroMedia: { ...prev.heroMedia, imageUrl: result } };
         if ('extraIdx' in target) {
@@ -207,29 +225,43 @@ export const StudioEditor: React.FC<StudioEditorProps> = ({
     reader.readAsDataURL(file);
   };
 
-  const handlePdfUpload = (e: React.ChangeEvent<HTMLInputElement>, downloadIdx: number) => {
+  const handleUniversalFileUpload = async (
+    e: React.ChangeEvent<HTMLInputElement>,
+    downloadIdx: number
+  ) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      const result = typeof reader.result === 'string' ? reader.result : '';
-      if (!result) return;
-      const sizeKb = Math.max(1, Math.round(file.size / 1024));
-      const sizeLabel = sizeKb >= 1024 ? `${(sizeKb / 1024).toFixed(1)} MB` : `${sizeKb} KB`;
+    setUploadingFileIdx(downloadIdx);
+    setFileUploadNotice(null);
+    try {
+      const uploaded = await uploadFileToServer(file);
       onChange((prev) => {
         const next = [...prev.downloads];
         if (next[downloadIdx]) {
+          const baseName = uploaded.fileName.replace(/\.[^.]+$/, '');
           next[downloadIdx] = {
             ...next[downloadIdx],
-            fileUrl: result,
-            fileSize: sizeLabel,
-            title: next[downloadIdx].title || file.name.replace(/\.pdf$/i, ''),
+            fileUrl: uploaded.url,
+            fileSize: uploaded.fileSize,
+            fileName: uploaded.fileName,
+            fileExt: uploaded.fileExt,
+            title: next[downloadIdx].title || baseName || uploaded.fileName,
           };
         }
         return { ...prev, downloads: next };
       });
-    };
-    reader.readAsDataURL(file);
+    } catch (err) {
+      setFileUploadNotice(
+        err instanceof Error
+          ? err.message
+          : isAr
+          ? 'تعذر رفع الملف (الحد الأقصى 25 ميجابايت)'
+          : 'Failed to upload file (max 25 MB)'
+      );
+    } finally {
+      setUploadingFileIdx(null);
+      e.target.value = '';
+    }
   };
 
   const parsedVideo = parseSmartVideoUrl(
@@ -465,30 +497,47 @@ export const StudioEditor: React.FC<StudioEditorProps> = ({
                   </div>
                 )}
 
-                <div className="flex items-center justify-between pt-1">
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                   <span className="text-xs font-semibold text-stone-700 dark:text-stone-300">
                     {isAr ? 'روابط القائمة العلوية' : 'Top Nav Links'}
                   </span>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onChange((prev) => ({
-                        ...prev,
-                        topNavLinks: [
-                          ...prev.topNavLinks,
-                          {
-                            id: `nav-${Date.now()}`,
-                            label: isAr ? 'رابط جديد' : 'New Link',
-                            href: '#hero',
-                          },
-                        ],
-                      }))
-                    }
-                    className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-stone-200 px-2.5 py-1 text-[11px] font-semibold text-stone-700 hover:bg-stone-50 dark:border-stone-700 dark:text-stone-200"
-                  >
-                    <Plus className="h-3 w-3" />
-                    <span>{isAr ? 'إضافة رابط' : 'Add Link'}</span>
-                  </button>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onChange((prev) => ({
+                          ...prev,
+                          topNavLinks:
+                            prev.language === 'ar'
+                              ? FULL_TOPNAV_LINKS_AR.map((l) => ({ ...l }))
+                              : FULL_TOPNAV_LINKS_EN.map((l) => ({ ...l })),
+                        }))
+                      }
+                      className="cursor-pointer rounded-md border border-stone-200 bg-stone-50 px-2 py-1 text-[10px] font-semibold text-stone-700 hover:bg-stone-100 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-200"
+                    >
+                      {isAr ? 'تعبئة كل الأقسام' : 'Fill All Sections'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onChange((prev) => ({
+                          ...prev,
+                          topNavLinks: [
+                            ...prev.topNavLinks,
+                            {
+                              id: `nav-${Date.now()}`,
+                              label: isAr ? 'رابط جديد' : 'New Link',
+                              href: '#hero',
+                            },
+                          ],
+                        }))
+                      }
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-stone-200 px-2.5 py-1 text-[11px] font-semibold text-stone-700 hover:bg-stone-50 dark:border-stone-700 dark:text-stone-200"
+                    >
+                      <Plus className="h-3 w-3" />
+                      <span>{isAr ? 'إضافة رابط' : 'Add Link'}</span>
+                    </button>
+                  </div>
                 </div>
 
                 <div className="space-y-2">
@@ -729,32 +778,49 @@ export const StudioEditor: React.FC<StudioEditorProps> = ({
                     </div>
 
                     <div className="space-y-2 pt-1">
-                      <div className="flex items-center justify-between">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="text-xs font-semibold text-stone-700 dark:text-stone-300">
-                          {isAr ? 'عناصر القائمة الجانبية' : 'Sidebar Items'}
+                          {isAr ? 'عناصر القائمة الجانبية (الدليل)' : 'Sidebar Directory Items'}
                         </span>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            onChange((prev) => ({
-                              ...prev,
-                              sidebarItems: [
-                                ...prev.sidebarItems,
-                                {
-                                  id: `side-${Date.now()}`,
-                                  label: isAr ? 'عنصر جديد' : 'New Item',
-                                  href: '#hero',
-                                  caption: isAr ? 'وصف مختصر' : 'Short caption',
-                                  icon: 'star',
-                                },
-                              ],
-                            }))
-                          }
-                          className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-stone-200 px-2.5 py-1 text-[11px] font-semibold dark:border-stone-700 dark:text-stone-200"
-                        >
-                          <Plus className="h-3 w-3" />
-                          <span>{isAr ? 'إضافة عنصر' : 'Add Item'}</span>
-                        </button>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onChange((prev) => ({
+                                ...prev,
+                                sidebarItems:
+                                  prev.language === 'ar'
+                                    ? FULL_SIDEBAR_ITEMS_AR.map((s) => ({ ...s }))
+                                    : FULL_SIDEBAR_ITEMS_EN.map((s) => ({ ...s })),
+                              }))
+                            }
+                            className="cursor-pointer rounded-md border border-stone-200 bg-stone-50 px-2 py-1 text-[10px] font-semibold text-stone-700 hover:bg-stone-100 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-200"
+                          >
+                            {isAr ? 'تعبئة كل الأقسام' : 'Fill Directory'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onChange((prev) => ({
+                                ...prev,
+                                sidebarItems: [
+                                  ...prev.sidebarItems,
+                                  {
+                                    id: `side-${Date.now()}`,
+                                    label: isAr ? 'عنصر جديد' : 'New Item',
+                                    href: '#hero',
+                                    caption: isAr ? 'وصف مختصر' : 'Short caption',
+                                    icon: 'star',
+                                  },
+                                ],
+                              }))
+                            }
+                            className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-stone-200 px-2.5 py-1 text-[11px] font-semibold dark:border-stone-700 dark:text-stone-200"
+                          >
+                            <Plus className="h-3 w-3" />
+                            <span>{isAr ? 'إضافة عنصر' : 'Add Item'}</span>
+                          </button>
+                        </div>
                       </div>
 
                       {config.sidebarItems.map((item, idx) => (
@@ -809,6 +875,10 @@ export const StudioEditor: React.FC<StudioEditorProps> = ({
                               <option value="message">Chat</option>
                               <option value="star">Star</option>
                               <option value="briefcase">Work</option>
+                              <option value="file">File</option>
+                              <option value="gift">Gift</option>
+                              <option value="link">Link</option>
+                              <option value="user">User</option>
                             </select>
                             <input
                               type="text"
@@ -2565,12 +2635,13 @@ export const StudioEditor: React.FC<StudioEditorProps> = ({
                     [
                       { key: 'topNav', label: isAr ? 'القائمة العلوية' : 'Top Navbar' },
                       { key: 'topNavCta', label: isAr ? 'زر القائمة العلوية' : 'Navbar CTA' },
+                      { key: 'profileBanner', label: isAr ? 'البانر العلوي الاختياري' : 'Optional Banner' },
                       { key: 'heroKicker', label: isAr ? 'العنوان التمهيدي' : 'Hero Kicker' },
                       { key: 'heroSubtitle', label: isAr ? 'الفقرة التوضيحية' : 'Hero Subtitle' },
                       { key: 'heroPrimaryCta', label: isAr ? 'الزر الأساسي' : 'Primary CTA' },
                       { key: 'heroSecondaryCta', label: isAr ? 'الزر الثانوي' : 'Secondary CTA' },
                       { key: 'heroMetrics', label: isAr ? 'شريط الأرقام' : 'Metrics Strip' },
-                      { key: 'artistStory', label: isAr ? 'قصة الفنان' : 'Artist Story' },
+                      { key: 'artistStory', label: isAr ? 'بطاقة الفنان والروابط' : 'Artist Story & Links' },
                       { key: 'footer', label: isAr ? 'التذييل السفلي' : 'Footer' },
                     ] as { key: keyof PageConfig['visibility']; label: string }[]
                   ).map((item) => (
@@ -2595,13 +2666,296 @@ export const StudioEditor: React.FC<StudioEditorProps> = ({
                 </div>
               </div>
 
-              {/* DOWNLOADABLE PDF FILES MANAGER */}
+              {/* OPTIONAL STOREFRONT BANNER */}
+              <div className="space-y-3 border-t border-stone-200 pt-4 dark:border-stone-800">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5">
+                    <ImageIcon className="h-4 w-4 text-stone-700 dark:text-stone-300" />
+                    <h3 className="text-sm font-bold text-stone-900 dark:text-stone-50">
+                      {isAr ? 'البانر الترحيبي الاختياري' : 'Optional Storefront Banner'}
+                    </h3>
+                  </div>
+                  {renderPublishPill(config.visibility.profileBanner, () =>
+                    onChange((prev) => ({
+                      ...prev,
+                      visibility: {
+                        ...prev.visibility,
+                        profileBanner: !prev.visibility.profileBanner,
+                      },
+                    }))
+                  )}
+                </div>
+                {config.visibility.profileBanner && (
+                  <div className="space-y-2 rounded-xl border border-stone-200 bg-stone-50 p-3 dark:border-stone-800 dark:bg-stone-950">
+                    <input
+                      type="text"
+                      value={config.bannerTitle || ''}
+                      onChange={(e) =>
+                        onChange((prev) => ({ ...prev, bannerTitle: e.target.value }))
+                      }
+                      placeholder={isAr ? 'عنوان البانر (اختياري)' : 'Banner headline (optional)'}
+                      className={`w-full ${inputBase}`}
+                    />
+                    <input
+                      type="text"
+                      value={config.bannerSubtitle || ''}
+                      onChange={(e) =>
+                        onChange((prev) => ({ ...prev, bannerSubtitle: e.target.value }))
+                      }
+                      placeholder={isAr ? 'وصف البانر المختصر' : 'Banner subtitle'}
+                      className={`w-full ${inputBase}`}
+                    />
+                    <div className="flex gap-1.5">
+                      <input
+                        type="text"
+                        dir="ltr"
+                        value={
+                          (config.bannerImageUrl || '').startsWith('data:')
+                            ? 'uploaded://banner'
+                            : config.bannerImageUrl || ''
+                        }
+                        onChange={(e) =>
+                          onChange((prev) => ({ ...prev, bannerImageUrl: e.target.value }))
+                        }
+                        placeholder="https://.../banner.jpg"
+                        className={`min-w-0 flex-1 ${inputBase}`}
+                      />
+                      <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-stone-700 hover:bg-stone-100 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200">
+                        <Upload className="h-3 w-3" />
+                        <span>{isAr ? 'صورة' : 'Image'}</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) => handleFileUpload(e, 'banner')}
+                          className="hidden"
+                        />
+                      </label>
+                      {config.bannerImageUrl && (
+                        <button
+                          type="button"
+                          onClick={() => onChange((prev) => ({ ...prev, bannerImageUrl: '' }))}
+                          className="cursor-pointer rounded-lg border border-stone-200 px-2 text-stone-500 hover:text-red-600 dark:border-stone-700"
+                          title={isAr ? 'إزالة الصورة' : 'Clear image'}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* OPTIONAL ARTIST AVATAR, BIO & CUSTOM LINKS */}
+              <div className="space-y-3 border-t border-stone-200 pt-4 dark:border-stone-800">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5">
+                    <User className="h-4 w-4 text-stone-700 dark:text-stone-300" />
+                    <h3 className="text-sm font-bold text-stone-900 dark:text-stone-50">
+                      {isAr ? 'بطاقة الفنان، النبذة والروابط' : 'Artist Profile, Bio & Links'}
+                    </h3>
+                  </div>
+                  {renderPublishPill(config.visibility.artistStory, () =>
+                    onChange((prev) => ({
+                      ...prev,
+                      visibility: {
+                        ...prev.visibility,
+                        artistStory: !prev.visibility.artistStory,
+                      },
+                    }))
+                  )}
+                </div>
+
+                {config.visibility.artistStory && (
+                  <div className="space-y-2.5 rounded-xl border border-stone-200 bg-stone-50 p-3 dark:border-stone-800 dark:bg-stone-950">
+                    <div className="grid grid-cols-2 gap-2">
+                      <input
+                        type="text"
+                        value={config.artistDisplayName || ''}
+                        onChange={(e) =>
+                          onChange((prev) => ({ ...prev, artistDisplayName: e.target.value }))
+                        }
+                        placeholder={isAr ? 'اسم الفنان (اختياري)' : 'Artist Name'}
+                        className={inputBase}
+                      />
+                      <input
+                        type="text"
+                        value={config.artistRole || ''}
+                        onChange={(e) =>
+                          onChange((prev) => ({ ...prev, artistRole: e.target.value }))
+                        }
+                        placeholder={isAr ? 'الصفة / التخصص' : 'Role / Craft'}
+                        className={inputBase}
+                      />
+                    </div>
+
+                    <div className="flex items-center gap-1.5">
+                      <input
+                        type="text"
+                        dir="ltr"
+                        value={
+                          (config.artistAvatarUrl || '').startsWith('data:')
+                            ? 'uploaded://avatar'
+                            : config.artistAvatarUrl || ''
+                        }
+                        onChange={(e) =>
+                          onChange((prev) => ({ ...prev, artistAvatarUrl: e.target.value }))
+                        }
+                        placeholder={isAr ? 'رابط الصورة الشخصية (اختياري)' : 'Avatar URL (optional)'}
+                        className={`min-w-0 flex-1 ${inputBase}`}
+                      />
+                      <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-stone-700 hover:bg-stone-100 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200">
+                        <Upload className="h-3 w-3" />
+                        <span>{isAr ? 'صورة شخصية' : 'Avatar'}</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) => handleFileUpload(e, 'avatar')}
+                          className="hidden"
+                        />
+                      </label>
+                      {config.artistAvatarUrl && (
+                        <button
+                          type="button"
+                          onClick={() => onChange((prev) => ({ ...prev, artistAvatarUrl: '' }))}
+                          className="cursor-pointer rounded-lg border border-stone-200 p-1.5 text-stone-500 hover:text-red-600 dark:border-stone-700"
+                          title={isAr ? 'إزالة الصورة' : 'Clear avatar'}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                    </div>
+
+                    <input
+                      type="text"
+                      value={config.artistStoryTitle}
+                      onChange={(e) =>
+                        onChange((prev) => ({ ...prev, artistStoryTitle: e.target.value }))
+                      }
+                      placeholder={isAr ? 'عنوان النبذة' : 'Bio Headline'}
+                      className={`w-full ${inputBase}`}
+                    />
+                    <textarea
+                      rows={3}
+                      value={config.artistStoryText}
+                      onChange={(e) =>
+                        onChange((prev) => ({ ...prev, artistStoryText: e.target.value }))
+                      }
+                      placeholder={isAr ? 'نبذة عن الفنان أو الورشة...' : 'Artist bio / story...'}
+                      className={`w-full ${inputBase}`}
+                    />
+
+                    <div className="space-y-2 border-t border-stone-200 pt-2.5 dark:border-stone-800">
+                      <div className="flex items-center justify-between">
+                        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-stone-700 dark:text-stone-300">
+                          <Link2 className="h-3.5 w-3.5" />
+                          <span>{isAr ? 'الروابط المخصصة للفنان' : 'Artist Custom Links'}</span>
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onChange((prev) => ({
+                              ...prev,
+                              artistCustomLinks: [
+                                ...(prev.artistCustomLinks || []),
+                                {
+                                  id: `alink-${Date.now()}`,
+                                  label: isAr ? 'رابط جديد' : 'New Link',
+                                  url: 'https://',
+                                  badge: '',
+                                  enabled: true,
+                                },
+                              ],
+                            }))
+                          }
+                          className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-stone-200 bg-white px-2 py-1 text-[10px] font-semibold dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200"
+                        >
+                          <Plus className="h-3 w-3" />
+                          <span>{isAr ? 'إضافة رابط' : 'Add Link'}</span>
+                        </button>
+                      </div>
+
+                      {(config.artistCustomLinks || []).map((alink, aIdx) => (
+                        <div
+                          key={alink.id}
+                          className="space-y-1.5 rounded-lg border border-stone-200 bg-white p-2 dark:border-stone-800 dark:bg-stone-900"
+                        >
+                          <div className="flex items-center gap-1.5">
+                            <input
+                              type="text"
+                              value={alink.label}
+                              onChange={(e) =>
+                                onChange((prev) => {
+                                  const next = [...(prev.artistCustomLinks || [])];
+                                  next[aIdx] = { ...next[aIdx], label: e.target.value };
+                                  return { ...prev, artistCustomLinks: next };
+                                })
+                              }
+                              placeholder={isAr ? 'اسم الرابط' : 'Link Label'}
+                              className={`min-w-0 flex-1 ${inputBase}`}
+                            />
+                            <input
+                              type="text"
+                              value={alink.badge || ''}
+                              onChange={(e) =>
+                                onChange((prev) => {
+                                  const next = [...(prev.artistCustomLinks || [])];
+                                  next[aIdx] = { ...next[aIdx], badge: e.target.value };
+                                  return { ...prev, artistCustomLinks: next };
+                                })
+                              }
+                              placeholder={isAr ? 'شارة' : 'Badge'}
+                              className={`w-20 ${inputBase}`}
+                            />
+                            {renderPublishPill(alink.enabled, () =>
+                              onChange((prev) => {
+                                const next = [...(prev.artistCustomLinks || [])];
+                                next[aIdx] = { ...next[aIdx], enabled: !next[aIdx].enabled };
+                                return { ...prev, artistCustomLinks: next };
+                              })
+                            )}
+                            <button
+                              type="button"
+                              onClick={() =>
+                                onChange((prev) => ({
+                                  ...prev,
+                                  artistCustomLinks: (prev.artistCustomLinks || []).filter(
+                                    (x) => x.id !== alink.id
+                                  ),
+                                }))
+                              }
+                              className="cursor-pointer p-1 text-stone-400 hover:text-red-600"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                          <input
+                            type="text"
+                            dir="ltr"
+                            value={alink.url}
+                            onChange={(e) =>
+                              onChange((prev) => {
+                                const next = [...(prev.artistCustomLinks || [])];
+                                next[aIdx] = { ...next[aIdx], url: e.target.value };
+                                return { ...prev, artistCustomLinks: next };
+                              })
+                            }
+                            placeholder="https://..."
+                            className={`w-full ${inputBase}`}
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* UNIVERSAL DOWNLOADABLE FILES MANAGER (ANY FILE TYPE) */}
               <div className="space-y-3 border-t border-stone-200 pt-4 dark:border-stone-800">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5">
                     <FileDown className="h-4 w-4 text-stone-700 dark:text-stone-300" />
                     <h3 className="text-sm font-bold text-stone-900 dark:text-stone-50">
-                      {isAr ? 'ملفات PDF للتحميل المباشر' : 'Downloadable PDF Files'}
+                      {isAr ? 'مركز الملفات والتحميلات (أي صيغة)' : 'Downloadable Files (Any Type)'}
                     </h3>
                   </div>
                   <button
@@ -2612,13 +2966,16 @@ export const StudioEditor: React.FC<StudioEditorProps> = ({
                         downloads: [
                           ...prev.downloads,
                           {
-                            id: `pdf-${Date.now()}`,
-                            title: isAr ? 'ملف مواصفات وأسعار PDF' : 'Catalog & Price Sheet PDF',
+                            id: `file-${Date.now()}`,
+                            title: isAr ? 'ملف أو كتالوج جديد' : 'New Downloadable File',
                             description: isAr
-                              ? 'نسخة قابلة للتحميل الفوري للعملاء.'
-                              : 'Instant downloadable PDF document.',
+                              ? 'اكتب أي وصف أو تعليمات بجانب الملف ليقرأه الزائر قبل التحميل.'
+                              : 'Custom description or notes shown beside the download.',
                             fileUrl: 'sample://catalog',
                             fileSize: '420 KB',
+                            fileName: 'catalog.pdf',
+                            fileExt: 'PDF',
+                            buttonLabel: isAr ? 'تحميل الملف' : 'Download File',
                             published: true,
                           },
                         ],
@@ -2627,9 +2984,21 @@ export const StudioEditor: React.FC<StudioEditorProps> = ({
                     className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-stone-200 px-2.5 py-1 text-[11px] font-semibold dark:border-stone-700 dark:text-stone-200"
                   >
                     <Plus className="h-3 w-3" />
-                    <span>{isAr ? 'إضافة ملف PDF' : 'Add PDF'}</span>
+                    <span>{isAr ? 'إضافة ملف' : 'Add File'}</span>
                   </button>
                 </div>
+
+                <p className="text-[11px] text-stone-500 dark:text-stone-400">
+                  {isAr
+                    ? 'يمكنك رفع أي نوع ملف (PDF، ZIP، Word، صور، صوتيات، إلخ) حتى 25 ميجابايت مع كتابة وصف ونص زر مخصص.'
+                    : 'Upload any file format (PDF, ZIP, DOCX, images, audio, etc.) up to 25 MB with custom notes & button label.'}
+                </p>
+
+                {fileUploadNotice && (
+                  <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-[11px] font-semibold text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
+                    {fileUploadNotice}
+                  </div>
+                )}
 
                 <div>
                   <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300">
@@ -2664,7 +3033,7 @@ export const StudioEditor: React.FC<StudioEditorProps> = ({
                       className="space-y-2 rounded-xl border border-stone-200 bg-stone-50 p-3 dark:border-stone-800 dark:bg-stone-950"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-1">
+                        <div className="flex items-center gap-1.5">
                           <GripVertical className="h-3.5 w-3.5 cursor-grab text-stone-400" />
                           <button
                             type="button"
@@ -2690,6 +3059,9 @@ export const StudioEditor: React.FC<StudioEditorProps> = ({
                           >
                             <ArrowDown className="h-3 w-3" />
                           </button>
+                          <span className="rounded bg-stone-200 px-1.5 py-0.5 font-mono text-[10px] font-bold text-stone-700 dark:bg-stone-800 dark:text-stone-200">
+                            {pdf.fileExt || 'FILE'}
+                          </span>
                         </div>
 
                         <div className="flex items-center gap-1.5">
@@ -2726,7 +3098,7 @@ export const StudioEditor: React.FC<StudioEditorProps> = ({
                               return { ...prev, downloads: next };
                             })
                           }
-                          placeholder={isAr ? 'اسم الملف' : 'File Title'}
+                          placeholder={isAr ? 'اسم الملف للعرض' : 'Display Title'}
                           className={`col-span-2 ${inputBase}`}
                         />
                         <input
@@ -2745,8 +3117,8 @@ export const StudioEditor: React.FC<StudioEditorProps> = ({
                         />
                       </div>
 
-                      <input
-                        type="text"
+                      <textarea
+                        rows={2}
                         value={pdf.description}
                         onChange={(e) =>
                           onChange((prev) => {
@@ -2755,7 +3127,29 @@ export const StudioEditor: React.FC<StudioEditorProps> = ({
                             return { ...prev, downloads: next };
                           })
                         }
-                        placeholder={isAr ? 'وصف مختصر للملف' : 'Short description'}
+                        placeholder={
+                          isAr
+                            ? 'اكتب أي كلام أو تفاصيل تهم الزائر بجانب الملف...'
+                            : 'Write any description or notes next to this file...'
+                        }
+                        className={`w-full ${inputBase}`}
+                      />
+
+                      <input
+                        type="text"
+                        value={pdf.buttonLabel || ''}
+                        onChange={(e) =>
+                          onChange((prev) => {
+                            const next = [...prev.downloads];
+                            next[idx] = { ...next[idx], buttonLabel: e.target.value };
+                            return { ...prev, downloads: next };
+                          })
+                        }
+                        placeholder={
+                          isAr
+                            ? 'نص زر التحميل (مثلاً: حمّل الباترن / تحميل الكتالوج)'
+                            : 'Custom button text (e.g. Download Catalog)'
+                        }
                         className={`w-full ${inputBase}`}
                       />
 
@@ -2763,7 +3157,11 @@ export const StudioEditor: React.FC<StudioEditorProps> = ({
                         <input
                           type="text"
                           dir="ltr"
-                          value={pdf.fileUrl.startsWith('data:') ? 'uploaded://document.pdf' : pdf.fileUrl}
+                          value={
+                            pdf.fileUrl.startsWith('data:')
+                              ? pdf.fileName || 'uploaded-file'
+                              : pdf.fileUrl
+                          }
                           onChange={(e) =>
                             onChange((prev) => {
                               const next = [...prev.downloads];
@@ -2771,16 +3169,23 @@ export const StudioEditor: React.FC<StudioEditorProps> = ({
                               return { ...prev, downloads: next };
                             })
                           }
-                          placeholder="https://.../catalog.pdf"
+                          placeholder="https://.../file.zip"
                           className={`min-w-0 flex-1 ${inputBase}`}
                         />
                         <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-stone-700 hover:bg-stone-100 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200">
                           <Upload className="h-3 w-3" />
-                          <span>PDF</span>
+                          <span>
+                            {uploadingFileIdx === idx
+                              ? isAr
+                                ? 'جاري الرفع...'
+                                : 'Uploading...'
+                              : isAr
+                              ? 'رفع أي ملف'
+                              : 'Upload File'}
+                          </span>
                           <input
                             type="file"
-                            accept="application/pdf,.pdf"
-                            onChange={(e) => handlePdfUpload(e, idx)}
+                            onChange={(e) => handleUniversalFileUpload(e, idx)}
                             className="hidden"
                           />
                         </label>

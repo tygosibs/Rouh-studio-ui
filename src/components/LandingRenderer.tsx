@@ -3,22 +3,26 @@ import {
   Briefcase,
   Check,
   Download,
+  ExternalLink,
   FileText,
   Film,
+  Gift,
   Grid,
   Home,
   Layers,
+  Link2,
   Menu,
   MessageCircle,
   Search,
   Star,
   Tag,
+  User,
   X,
 } from 'lucide-react';
 import { DEFAULT_SECTION_ORDER } from '../data/themes';
 import { PageConfig, PageSectionKey, SidebarIconName } from '../types/studio';
 import { trackAnalyticsEvent } from '../utils/analytics';
-import { triggerPdfDownload } from '../utils/pdfDownload';
+import { triggerFileDownload } from '../utils/pdfDownload';
 import { PromoOfferEngine } from './PromoOfferEngine';
 import { SmartVideoPlayer } from './SmartVideoPlayer';
 import { SocialWhatsAppWidget } from './SocialWhatsAppWidget';
@@ -45,6 +49,14 @@ function getSidebarIcon(name?: SidebarIconName) {
       return Star;
     case 'briefcase':
       return Briefcase;
+    case 'file':
+      return FileText;
+    case 'gift':
+      return Gift;
+    case 'link':
+      return Link2;
+    case 'user':
+      return User;
     default:
       return Home;
   }
@@ -209,17 +221,20 @@ export const LandingRenderer: React.FC<LandingRendererProps> = ({
 
     const stickyClass = config.topNavSticky ? 'sticky top-0 z-30' : 'relative z-30';
 
-    const sidebarTriggerBtn = config.sidebarMode === 'collapsible' && (
-      <button
-        type="button"
-        onClick={() => setSidebarOpen(true)}
-        className="cursor-pointer rounded-lg border p-2 transition-colors hover:opacity-80"
-        style={{ borderColor: colors.border, color: colors.text }}
-        aria-label={config.language === 'ar' ? 'فتح القائمة الجانبية' : 'Open sidebar menu'}
-      >
-        <Menu className="h-4 w-4" />
-      </button>
-    );
+    const sidebarTriggerBtn =
+      config.sidebarMode !== 'hidden' && (
+        <button
+          type="button"
+          onClick={() => setSidebarOpen(true)}
+          className={`cursor-pointer rounded-lg border p-2 transition-colors hover:opacity-80 ${
+            config.sidebarMode === 'fixed' && !compactPreview ? 'lg:hidden' : ''
+          }`}
+          style={{ borderColor: colors.border, color: colors.text }}
+          aria-label={config.language === 'ar' ? 'فتح القائمة الجانبية' : 'Open sidebar menu'}
+        >
+          <Menu className="h-4 w-4" />
+        </button>
+      );
 
     const ctaBtn = visibility.topNavCta && (
       <a
@@ -410,11 +425,13 @@ export const LandingRenderer: React.FC<LandingRendererProps> = ({
             >
               {config.sidebarTitle}
             </span>
-            {config.sidebarMode === 'collapsible' && (
+            {config.sidebarMode !== 'hidden' && (
               <button
                 type="button"
                 onClick={() => setSidebarOpen(false)}
-                className="cursor-pointer rounded-md p-1 hover:opacity-75"
+                className={`cursor-pointer rounded-md p-1 hover:opacity-75 ${
+                  config.sidebarMode === 'fixed' && !compactPreview ? 'lg:hidden' : ''
+                }`}
                 style={{ color: panelMuted }}
                 aria-label={config.language === 'ar' ? 'إغلاق القائمة الجانبية' : 'Close sidebar'}
               >
@@ -451,12 +468,15 @@ export const LandingRenderer: React.FC<LandingRendererProps> = ({
           <nav className="flex flex-col gap-1">
             {filteredSidebarItems.map((item) => {
               const Icon = getSidebarIcon(item.icon);
+              const isExternal = /^https?:\/\//i.test(item.href);
               return (
                 <a
                   key={item.id}
                   href={item.href}
+                  target={isExternal ? '_blank' : undefined}
+                  rel={isExternal ? 'noopener noreferrer' : undefined}
                   onClick={() => {
-                    if (config.sidebarMode === 'collapsible') setSidebarOpen(false);
+                    setSidebarOpen(false);
                   }}
                   className="group flex items-center gap-3 rounded-xl px-3 py-2.5 transition-colors hover:bg-black/5 dark:hover:bg-white/10"
                 >
@@ -623,8 +643,8 @@ export const LandingRenderer: React.FC<LandingRendererProps> = ({
           )}
           {renderTopNav()}
 
-          {/* Collapsible Sidebar Drawer */}
-          {config.sidebarMode === 'collapsible' && sidebarOpen && (
+          {/* Slide-out Sidebar Drawer (works in collapsible mode and on smaller screens in fixed mode) */}
+          {config.sidebarMode !== 'hidden' && sidebarOpen && (
             <div
               className="fixed inset-0 z-50 flex"
               style={{
@@ -653,6 +673,70 @@ export const LandingRenderer: React.FC<LandingRendererProps> = ({
               </aside>
             </div>
           )}
+
+          {/* OPTIONAL STOREFRONT BANNER */}
+          {visibility.profileBanner &&
+            (config.bannerImageUrl || config.bannerTitle || config.bannerSubtitle) && (
+              <section
+                id="store-banner"
+                className="relative overflow-hidden border-b"
+                style={{ borderColor: colors.border }}
+              >
+                <div className="relative mx-auto max-w-[1200px] px-6 py-6">
+                  <div
+                    className="relative overflow-hidden border p-6 sm:p-8"
+                    style={{
+                      backgroundColor: colors.surface,
+                      borderColor: colors.border,
+                      borderRadius: cardCorner,
+                    }}
+                  >
+                    {config.bannerImageUrl && (
+                      <>
+                        <img
+                          src={config.bannerImageUrl}
+                          alt={config.bannerTitle || config.brandName}
+                          referrerPolicy="no-referrer"
+                          className="absolute inset-0 h-full w-full object-cover"
+                        />
+                        <div
+                          className="absolute inset-0"
+                          style={{
+                            background: `linear-gradient(90deg, ${colors.background}EA 0%, ${colors.background}B8 55%, ${colors.background}66 100%)`,
+                          }}
+                        />
+                      </>
+                    )}
+                    <div className="relative z-10 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                      <div>
+                        {config.bannerTitle && (
+                          <h2
+                            className="tiraz-heading text-lg font-bold sm:text-xl"
+                            style={{ fontFamily: `'${activeHeadingFont}', sans-serif` }}
+                          >
+                            {config.bannerTitle}
+                          </h2>
+                        )}
+                        {config.bannerSubtitle && (
+                          <p className="mt-1 text-xs sm:text-sm" style={{ color: colors.mutedText }}>
+                            {config.bannerSubtitle}
+                          </p>
+                        )}
+                      </div>
+                      {config.artistAvatarUrl && (
+                        <img
+                          src={config.artistAvatarUrl}
+                          alt={config.artistDisplayName || config.brandName}
+                          referrerPolicy="no-referrer"
+                          className="h-14 w-14 shrink-0 rounded-full border-2 object-cover shadow-md"
+                          style={{ borderColor: colors.accent }}
+                        />
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </section>
+            )}
 
           {/* HERO SECTION */}
           <section
@@ -1060,36 +1144,107 @@ export const LandingRenderer: React.FC<LandingRendererProps> = ({
                     >
                       {config.galleryTitle}
                     </h2>
-                    {visibility.artistStory && (config.artistStoryTitle || config.artistStoryText) && (
-                      <div
-                        data-rouh-artist-story
-                        className="rouh-reveal mb-10 border p-6 lg:p-7"
-                        style={{
-                          backgroundColor: colors.surface,
-                          borderColor: colors.border,
-                          borderRadius: cardCorner,
-                        }}
-                      >
-                        <p
-                          className="mb-2 text-xs font-bold tracking-wide"
-                          style={{ color: colors.accent }}
+                    {visibility.artistStory &&
+                      (config.artistStoryTitle ||
+                        config.artistStoryText ||
+                        config.artistDisplayName ||
+                        config.artistAvatarUrl ||
+                        (config.artistCustomLinks &&
+                          config.artistCustomLinks.some((l) => l.enabled && l.url))) && (
+                        <div
+                          id="artist-story"
+                          data-rouh-artist-story
+                          className="rouh-reveal mb-10 border p-6 lg:p-7"
+                          style={{
+                            backgroundColor: colors.surface,
+                            borderColor: colors.border,
+                            borderRadius: cardCorner,
+                          }}
                         >
-                          {config.language === 'ar' ? 'قصة الاستوديو' : 'ATELIER STORY'}
-                        </p>
-                        <h3
-                          className="tiraz-heading mb-2 text-xl font-bold lg:text-2xl"
-                          style={{ fontFamily: `'${activeHeadingFont}', sans-serif` }}
-                        >
-                          {config.artistStoryTitle}
-                        </h3>
-                        <p
-                          className="max-w-3xl text-sm leading-relaxed lg:text-base"
-                          style={{ color: colors.mutedText }}
-                        >
-                          {config.artistStoryText}
-                        </p>
-                      </div>
-                    )}
+                          <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
+                            {config.artistAvatarUrl && (
+                              <img
+                                src={config.artistAvatarUrl}
+                                alt={config.artistDisplayName || config.brandName}
+                                referrerPolicy="no-referrer"
+                                className="h-20 w-20 shrink-0 rounded-2xl border object-cover shadow-sm"
+                                style={{ borderColor: colors.border }}
+                              />
+                            )}
+                            <div className="min-w-0 flex-1">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <p
+                                  className="text-xs font-bold tracking-wide"
+                                  style={{ color: colors.accent }}
+                                >
+                                  {config.language === 'ar'
+                                    ? 'نبذة الفنان والاستوديو'
+                                    : 'ARTIST PROFILE & STORY'}
+                                </p>
+                                {config.artistDisplayName && (
+                                  <span className="text-xs font-semibold" style={{ color: colors.text }}>
+                                    · {config.artistDisplayName}
+                                    {config.artistRole ? ` (${config.artistRole})` : ''}
+                                  </span>
+                                )}
+                              </div>
+                              {config.artistStoryTitle && (
+                                <h3
+                                  className="tiraz-heading mt-1.5 mb-2 text-xl font-bold lg:text-2xl"
+                                  style={{ fontFamily: `'${activeHeadingFont}', sans-serif` }}
+                                >
+                                  {config.artistStoryTitle}
+                                </h3>
+                              )}
+                              {config.artistStoryText && (
+                                <p
+                                  className="max-w-3xl text-sm leading-relaxed lg:text-base"
+                                  style={{ color: colors.mutedText }}
+                                >
+                                  {config.artistStoryText}
+                                </p>
+                              )}
+
+                              {config.artistCustomLinks &&
+                                config.artistCustomLinks.some((l) => l.enabled && l.url.trim()) && (
+                                  <div className="mt-4 flex flex-wrap gap-2">
+                                    {config.artistCustomLinks
+                                      .filter((l) => l.enabled && l.url.trim())
+                                      .map((link) => (
+                                        <a
+                                          key={link.id}
+                                          href={link.url}
+                                          target="_blank"
+                                          rel="noopener noreferrer"
+                                          className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-opacity hover:opacity-80"
+                                          style={{
+                                            borderColor: colors.border,
+                                            color: colors.text,
+                                            backgroundColor: colors.background,
+                                          }}
+                                        >
+                                          <Link2 className="h-3.5 w-3.5" style={{ color: colors.accent }} />
+                                          <span>{link.label}</span>
+                                          {link.badge && (
+                                            <span
+                                              className="rounded px-1.5 py-0.5 text-[10px]"
+                                              style={{
+                                                backgroundColor: colors.accent,
+                                                color: colors.accentText,
+                                              }}
+                                            >
+                                              {link.badge}
+                                            </span>
+                                          )}
+                                          <ExternalLink className="h-3 w-3 opacity-60" />
+                                        </a>
+                                      ))}
+                                  </div>
+                                )}
+                            </div>
+                          </div>
+                        </div>
+                      )}
                     <div className="rouh-gallery-container">
                       {config.gallery.map((item, idx) => {
                         const isEditorial = config.storeLayout === 'editorial';
@@ -1339,7 +1494,7 @@ export const LandingRenderer: React.FC<LandingRendererProps> = ({
                           <button
                             type="button"
                             onClick={() => {
-                              triggerPdfDownload(doc);
+                              triggerFileDownload(doc);
                               trackAnalyticsEvent('pdf_download', doc.title, doc.fileSize);
                             }}
                             className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 px-4 py-2.5 text-xs font-bold transition-transform hover:scale-[1.02]"
@@ -1350,7 +1505,12 @@ export const LandingRenderer: React.FC<LandingRendererProps> = ({
                             }}
                           >
                             <Download className="h-4 w-4" />
-                            <span>{config.language === 'ar' ? 'تحميل PDF' : 'Download PDF'}</span>
+                            <span>
+                              {doc.buttonLabel?.trim() ||
+                                (config.language === 'ar'
+                                  ? `تحميل ${doc.fileExt || 'الملف'}`
+                                  : `Download ${doc.fileExt || 'File'}`)}
+                            </span>
                           </button>
                         </div>
                       ))}

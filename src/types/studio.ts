@@ -54,7 +54,11 @@ export type SidebarIconName =
   | 'tag'
   | 'message'
   | 'star'
-  | 'briefcase';
+  | 'briefcase'
+  | 'file'
+  | 'gift'
+  | 'link'
+  | 'user';
 
 export type ImagePlacement = 'behind' | 'foreground' | 'split' | 'hidden';
 export type VideoTriggerMode = 'click' | 'autoplay';
@@ -168,7 +172,18 @@ export interface DownloadFileItem {
   description: string;
   fileUrl: string;
   fileSize: string;
+  fileName?: string;
+  fileExt?: string;
+  buttonLabel?: string;
   published: boolean;
+}
+
+export interface ArtistCustomLinkItem {
+  id: string;
+  label: string;
+  url: string;
+  badge?: string;
+  enabled: boolean;
 }
 
 export interface ExtraMediaLinkItem {
@@ -214,6 +229,7 @@ export interface VideoShowcaseConfig {
 export interface SectionVisibility {
   topNav: boolean;
   topNavCta: boolean;
+  profileBanner: boolean;
   heroKicker: boolean;
   heroSubtitle: boolean;
   heroPrimaryCta: boolean;
@@ -286,10 +302,17 @@ export interface PageConfig {
   offerIntervalSec: number;
   offersSectionTitle: string;
   offers: PromoOfferItem[];
+  bannerImageUrl?: string;
+  bannerTitle?: string;
+  bannerSubtitle?: string;
   featuresTitle: string;
   features: FeatureItem[];
+  artistAvatarUrl?: string;
+  artistDisplayName?: string;
+  artistRole?: string;
   artistStoryTitle: string;
   artistStoryText: string;
+  artistCustomLinks?: ArtistCustomLinkItem[];
   galleryTitle: string;
   gallery: GalleryItem[];
   downloadsTitle: string;

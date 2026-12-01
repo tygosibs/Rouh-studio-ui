@@ -210,3 +210,67 @@ export async function triggerWebhookTest(): Promise<{
     return { ok: false, error: 'Network error' };
   }
 }
+
+export interface UploadedFileResult {
+  ok: boolean;
+  url: string;
+  fileName: string;
+  fileExt: string;
+  fileSize: string;
+  error?: string;
+}
+
+export async function uploadFileToServer(file: File): Promise<UploadedFileResult> {
+  const parts = file.name.split('.');
+  const ext = parts.length > 1 ? parts[parts.length - 1].toUpperCase() : 'FILE';
+  const sizeLabel =
+    file.size >= 1024 * 1024
+      ? `${(file.size / (1024 * 1024)).toFixed(1)} MB · ${ext}`
+      : `${Math.max(1, Math.round(file.size / 1024))} KB · ${ext}`;
+
+  try {
+    const res = await fetch('/api/upload', {
+      method: 'POST',
+      headers: {
+        'Content-Type': file.type || 'application/octet-stream',
+        'x-filename': encodeURIComponent(file.name),
+      },
+      body: file,
+    });
+    if (res.ok) {
+      const data = (await res.json()) as UploadedFileResult;
+      if (data.ok && data.url) return data;
+    }
+  } catch {
+    // Fallback below if server upload unavailable
+  }
+
+  // Fallback for small offline files (< 1.5 MB) via DataURL
+  if (file.size <= 1.5 * 1024 * 1024) {
+    const dataUrl = await new Promise<string>((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '');
+      reader.onerror = () => resolve('');
+      reader.readAsDataURL(file);
+    });
+    if (dataUrl) {
+      return {
+        ok: true,
+        url: dataUrl,
+        fileName: file.name,
+        fileExt: ext,
+        fileSize: sizeLabel,
+      };
+    }
+  }
+
+  return {
+    ok: false,
+    url: '',
+    fileName: file.name,
+    fileExt: ext,
+    fileSize: sizeLabel,
+    error: 'Upload failed',
+  };
+}
+

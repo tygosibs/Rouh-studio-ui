@@ -35,9 +35,32 @@ startxref
   return new Blob([pdfContent], { type: 'application/pdf' });
 }
 
+export function deriveDownloadFilename(item: DownloadFileItem, url: string): string {
+  if (item.fileName && item.fileName.trim()) {
+    return item.fileName.trim();
+  }
+  const cleanBase = (item.title || 'file').replace(/[^\w\u0600-\u06FF.-]+/g, '_');
+  if (url.startsWith('sample://')) {
+    return cleanBase.toLowerCase().endsWith('.pdf') ? cleanBase : `${cleanBase}.pdf`;
+  }
+  if (item.fileExt && !cleanBase.toLowerCase().endsWith(`.${item.fileExt.toLowerCase()}`)) {
+    return `${cleanBase}.${item.fileExt.toLowerCase()}`;
+  }
+  try {
+    const cleanPath = decodeURIComponent(url.split('?')[0]);
+    const match = cleanPath.match(/\.([a-zA-Z0-9]{1,10})$/);
+    if (match && !cleanBase.toLowerCase().endsWith(`.${match[1].toLowerCase()}`)) {
+      return `${cleanBase}.${match[1]}`;
+    }
+  } catch {
+    // ignore URL decode issues
+  }
+  return cleanBase;
+}
+
 export function triggerPdfDownload(item: DownloadFileItem): void {
   const url = (item.fileUrl || '').trim();
-  const safeFileName = `${(item.title || 'document').replace(/[^\w\u0600-\u06FF-]+/g, '_')}.pdf`;
+  const safeFileName = deriveDownloadFilename(item, url);
 
   if (!url || url.startsWith('sample://')) {
     const blob = buildMinimalPdfBlob(item.title, item.description);
@@ -56,10 +79,13 @@ export function triggerPdfDownload(item: DownloadFileItem): void {
   link.href = url;
   link.download = safeFileName;
   link.rel = 'noopener noreferrer';
-  if (!url.startsWith('data:')) {
+  if (!url.startsWith('data:') && !url.startsWith('/uploads/')) {
     link.target = '_blank';
   }
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
 }
+
+export const triggerFileDownload = triggerPdfDownload;
+

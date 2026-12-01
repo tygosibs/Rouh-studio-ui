@@ -9,6 +9,7 @@ const PORT = Number(process.env.PORT || 3000);
 const IS_PROD = process.env.NODE_ENV === 'production';
 
 const DATA_DIR = path.join(__dirname, 'data');
+const UPLOADS_DIR = path.join(DATA_DIR, 'uploads');
 const DB_FILE = path.join(DATA_DIR, 'tiraz-db.json');
 
 interface StoreConfigRecord {
@@ -157,8 +158,64 @@ function escapeCsvCell(value: string): string {
   return `"${safe}"`;
 }
 
+function formatBytesLabel(bytes: number, ext: string): string {
+  const sizeLabel =
+    bytes >= 1024 * 1024
+      ? `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+      : `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  return ext ? `${sizeLabel} · ${ext}` : sizeLabel;
+}
+
 async function createServer() {
+  if (!fs.existsSync(UPLOADS_DIR)) {
+    fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+  }
+
   const app = express();
+  app.use('/uploads', express.static(UPLOADS_DIR));
+
+  // Universal File Upload (supports PDF, ZIP, DOCX, XLSX, Images, Audio, PSD, etc. up to 25MB)
+  app.post(
+    '/api/upload',
+    express.raw({ type: '*/*', limit: '25mb' }),
+    (req, res) => {
+      try {
+        const buffer = req.body as Buffer;
+        if (!Buffer.isBuffer(buffer) || buffer.length === 0) {
+          res.status(400).json({ error: 'Empty file payload' });
+          return;
+        }
+        const rawHeaderName = String(req.headers['x-filename'] || 'uploaded-file');
+        let decodedName = rawHeaderName;
+        try {
+          decodedName = decodeURIComponent(rawHeaderName);
+        } catch {
+          decodedName = rawHeaderName;
+        }
+        const parsed = path.parse(path.basename(decodedName));
+        const safeBase =
+          parsed.name.replace(/[^\w\u0600-\u06FF.-]+/g, '_').slice(0, 60) || 'file';
+        const safeExt = parsed.ext.replace(/[^a-zA-Z0-9.]/g, '').slice(0, 12);
+        const extDisplay = safeExt.replace(/^\./, '').toUpperCase() || 'FILE';
+        const uniqueName = `${Date.now()}-${Math.floor(Math.random() * 9000 + 1000)}-${safeBase}${safeExt}`;
+        const destPath = path.join(UPLOADS_DIR, uniqueName);
+        fs.writeFileSync(destPath, buffer);
+
+        res.status(201).json({
+          ok: true,
+          url: `/uploads/${encodeURIComponent(uniqueName)}`,
+          fileName: `${safeBase}${safeExt}`,
+          fileExt: extDisplay,
+          fileSize: formatBytesLabel(buffer.length, extDisplay),
+          bytes: buffer.length,
+        });
+      } catch (err) {
+        console.error('Upload failed:', err);
+        res.status(500).json({ error: 'Failed to store uploaded file' });
+      }
+    }
+  );
+
   app.use(express.json({ limit: '6mb' }));
 
   // 1. Health Check

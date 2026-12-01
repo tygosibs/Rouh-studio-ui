@@ -1,7 +1,9 @@
 import {
+  NavLinkItem,
   PageColors,
   PageConfig,
   PageSectionKey,
+  SidebarItem,
   SidebarVisualStyle,
   StoreLayoutMode,
   ThemePreset,
@@ -18,6 +20,50 @@ export const DEFAULT_SECTION_ORDER: PageSectionKey[] = [
   'downloads',
   'pricing',
   'testimonials',
+];
+
+export const FULL_TOPNAV_LINKS_AR: NavLinkItem[] = [
+  { id: 'n1', label: 'الرئيسية', href: '#hero' },
+  { id: 'n2', label: 'العروض', href: '#offers' },
+  { id: 'n3', label: 'الفيديو', href: '#video' },
+  { id: 'n4', label: 'الأعمال', href: '#gallery' },
+  { id: 'n5', label: 'نبذة وروابط', href: '#artist-story' },
+  { id: 'n6', label: 'الملفات', href: '#downloads' },
+  { id: 'n7', label: 'الباقات', href: '#pricing' },
+];
+
+export const FULL_TOPNAV_LINKS_EN: NavLinkItem[] = [
+  { id: 'n1', label: 'Home', href: '#hero' },
+  { id: 'n2', label: 'Offers', href: '#offers' },
+  { id: 'n3', label: 'Video', href: '#video' },
+  { id: 'n4', label: 'Works', href: '#gallery' },
+  { id: 'n5', label: 'Bio & Links', href: '#artist-story' },
+  { id: 'n6', label: 'Files', href: '#downloads' },
+  { id: 'n7', label: 'Plans', href: '#pricing' },
+];
+
+export const FULL_SIDEBAR_ITEMS_AR: SidebarItem[] = [
+  { id: 's1', label: 'الواجهة الرئيسية', href: '#hero', caption: 'المقدمة والعرض العام', icon: 'home' },
+  { id: 's2', label: 'العروض الترويجية', href: '#offers', caption: 'خصومات وهدايا الزوار', icon: 'gift' },
+  { id: 's3', label: 'مشغّل الفيديو الذكي', href: '#video', caption: 'شاهد دون مغادرة الصفحة', icon: 'film' },
+  { id: 's4', label: 'نبذة الفنان والروابط', href: '#artist-story', caption: 'القصة والروابط الشخصية', icon: 'user' },
+  { id: 's5', label: 'معرض الأعمال', href: '#gallery', caption: 'مختارات وإصدارات خاصة', icon: 'grid' },
+  { id: 's6', label: 'الملفات والتحميلات', href: '#downloads', caption: 'كتالوجات ومرفقات مباشرة', icon: 'file' },
+  { id: 's7', label: 'المزايا والتنفيذ', href: '#features', caption: 'مرتكزات الحرفة والجودة', icon: 'layers' },
+  { id: 's8', label: 'الباقات والأسعار', href: '#pricing', caption: 'خطط الانضمام والطلب', icon: 'tag' },
+  { id: 's9', label: 'آراء العملاء', href: '#testimonials', caption: 'تجارب شركاء النجاح', icon: 'star' },
+];
+
+export const FULL_SIDEBAR_ITEMS_EN: SidebarItem[] = [
+  { id: 's1', label: 'Overview', href: '#hero', caption: 'Main Showcase & Hero', icon: 'home' },
+  { id: 's2', label: 'Live Offers', href: '#offers', caption: 'Coupons & Visitor Perks', icon: 'gift' },
+  { id: 's3', label: 'Smart Video', href: '#video', caption: '16:9 & 9:16 Inline Player', icon: 'film' },
+  { id: 's4', label: 'Artist Bio & Links', href: '#artist-story', caption: 'Story & Custom Links', icon: 'user' },
+  { id: 's5', label: 'Gallery Works', href: '#gallery', caption: 'Selected Editions', icon: 'grid' },
+  { id: 's6', label: 'File Downloads', href: '#downloads', caption: 'Catalogs & Attachments', icon: 'file' },
+  { id: 's7', label: 'Capabilities', href: '#features', caption: 'Core Pillars & Craft', icon: 'layers' },
+  { id: 's8', label: 'Pricing Plans', href: '#pricing', caption: 'Tiers & Subscriptions', icon: 'tag' },
+  { id: 's9', label: 'Reviews', href: '#testimonials', caption: 'Client Perspectives', icon: 'star' },
 ];
 
 export const GENERATED_IMAGES = {
@@ -391,23 +437,11 @@ export function switchConfigLanguage(config: PageConfig, lang: 'ar' | 'en'): Pag
           ? config.marqueeText
           : 'Welcome to our Artisan Atelier — Handcrafted in Egypt with Passion',
       brandName: config.brandName === 'دار طراز للحرف والتصميم' ? 'Tiraz Craft Atelier' : config.brandName,
-      topNavLinks: [
-        { id: 'n1', label: 'Vision', href: '#hero' },
-        { id: 'n2', label: 'Showcase', href: '#video' },
-        { id: 'n3', label: 'Capabilities', href: '#features' },
-        { id: 'n4', label: 'Collection', href: '#gallery' },
-        { id: 'n5', label: 'Plans', href: '#pricing' },
-      ],
+      topNavLinks: FULL_TOPNAV_LINKS_EN.map((item) => ({ ...item })),
       topNavCtaLabel: 'Book Preview',
       sidebarTitle: 'Quick Navigation',
       sidebarCtaLabel: 'Request Custom Quote',
-      sidebarItems: [
-        { id: 's1', label: 'Overview', href: '#hero', caption: 'Main Showcase', icon: 'home' },
-        { id: 's2', label: 'Embedded Film', href: '#video', caption: 'Adaptive 16:9 / 9:16', icon: 'film' },
-        { id: 's3', label: 'Architecture', href: '#features', caption: 'Core Pillars', icon: 'layers' },
-        { id: 's4', label: 'Curated Works', href: '#gallery', caption: 'Selected Editions', icon: 'grid' },
-        { id: 's5', label: 'Membership', href: '#pricing', caption: 'Pricing Tiers', icon: 'tag' },
-      ],
+      sidebarItems: FULL_SIDEBAR_ITEMS_EN.map((item) => ({ ...item })),
       heroKicker: 'Cairo 2026 Contemporary Craft & Design Edition',
       heroTitle: 'Sculpted digital storefronts where handmade craft meets architectural precision',
       heroSubtitle:
@@ -501,9 +535,17 @@ export function switchConfigLanguage(config: PageConfig, lang: 'ar' | 'en'): Pag
           metric: 'Instant Reply',
         },
       ],
+      bannerTitle: 'Cairo 2026 Limited Handmade Drop — Available for Direct Commission',
+      bannerSubtitle: 'Custom packaging, certificate of authenticity, and insured nationwide delivery.',
+      artistDisplayName: 'Kareem El-Meniawy',
+      artistRole: 'Founder & Lead Ceramicist',
       artistStoryTitle: 'Behind the Craft — The Artist’s Story',
       artistStoryText:
         'Born in Cairo’s historic artisan quarters, every piece in this studio is shaped by hand in small numbered batches—blending ancestral material memory with quiet contemporary geometry.',
+      artistCustomLinks: [
+        { id: 'al1', label: 'Behance Portfolio', url: 'https://behance.net', badge: 'Portfolio', enabled: true },
+        { id: 'al2', label: 'Studio Location Map', url: 'https://maps.google.com', badge: 'Visit Atelier', enabled: true },
+      ],
       galleryTitle: 'Selected Exhibition Works',
       downloadsTitle: 'Downloadable Catalogs & Specs (PDF)',
       downloads: [
@@ -641,23 +683,11 @@ export function switchConfigLanguage(config: PageConfig, lang: 'ar' | 'en'): Pag
         ? config.marqueeText
         : 'أهلاً بكم في معرضنا الفني — قطع يدوية صُنعت بشغف في مصر',
     brandName: config.brandName === 'Tiraz Craft Atelier' ? 'دار طراز للحرف والتصميم' : config.brandName,
-    topNavLinks: [
-      { id: 'n1', label: 'الرؤية', href: '#hero' },
-      { id: 'n2', label: 'المعرض المرئي', href: '#video' },
-      { id: 'n3', label: 'القدرات', href: '#features' },
-      { id: 'n4', label: 'المجموعة', href: '#gallery' },
-      { id: 'n5', label: 'الباقات', href: '#pricing' },
-    ],
+    topNavLinks: FULL_TOPNAV_LINKS_AR.map((item) => ({ ...item })),
     topNavCtaLabel: 'احجز معاينة',
-    sidebarTitle: 'دليل التنقل السريع',
+    sidebarTitle: 'دليل التنقل الشامل',
     sidebarCtaLabel: 'اطلب عرضاً مخصصاً',
-    sidebarItems: [
-      { id: 's1', label: 'الواجهة الرئيسية', href: '#hero', caption: 'المقدمة والعرض', icon: 'home' },
-      { id: 's2', label: 'مشغّل الفيديو المدمج', href: '#video', caption: 'عرض متكيف', icon: 'film' },
-      { id: 's3', label: 'تفاصيل التنفيذ', href: '#features', caption: 'الخطوات والمزايا', icon: 'layers' },
-      { id: 's4', label: 'معرض الأعمال', href: '#gallery', caption: 'مختارات حصرية', icon: 'grid' },
-      { id: 's5', label: 'خطط الاشتراك', href: '#pricing', caption: 'الأسعار والتفاصيل', icon: 'tag' },
-    ],
+    sidebarItems: FULL_SIDEBAR_ITEMS_AR.map((item) => ({ ...item })),
     heroKicker: 'مجموعة القاهرة ٢٠٢٦ للتصميم والحرف المعاصرة',
     heroTitle: 'نصمم واجهات بصرية تجمع بين دفء الحرفة اليدوية ودقة الهندسة الحديثة',
     heroSubtitle:
@@ -751,9 +781,17 @@ export function switchConfigLanguage(config: PageConfig, lang: 'ar' | 'en'): Pag
         metric: 'استجابة فورية',
       },
     ],
+    bannerTitle: 'مجموعة القاهرة ٢٠٢٦ محدودة الإصدار — متاحة الآن للطلب الخاص',
+    bannerSubtitle: 'تغليف فاخر وشهادة أصالة موقعة مع شحن مؤمّن لكافة المحافظات.',
+    artistDisplayName: 'كريم المنياوي',
+    artistRole: 'فنان تشكيلي ومؤسس الاستوديو',
     artistStoryTitle: 'قصة الفنان والحرفة وراء كل قطعة',
     artistStoryText:
       'من قلب الورش المصرية الأصيلة، تولد كل قطعة في هذا المعرض بإصدارات محدودة وموقعة يدوياً، لتجمع بين دفء الخامة الطبيعية ودقة التصميم المعاصر.',
+    artistCustomLinks: [
+      { id: 'al1', label: 'معرض الأعمال على Behance', url: 'https://behance.net', badge: 'أعمال', enabled: true },
+      { id: 'al2', label: 'موقع الورشة على الخريطة', url: 'https://maps.google.com', badge: 'زيارة', enabled: true },
+    ],
     galleryTitle: 'مختارات العرض الحصري',
     downloadsTitle: 'ملفات الكتالوج والمواصفات للتحميل (PDF)',
     downloads: [
@@ -915,28 +953,16 @@ function createBaseConfig(overrides: Partial<PageConfig>): PageConfig {
     colors: ROUH_COLOR_THEMES[2].colors,
     topNavStyle: 'classic-bar',
     topNavSticky: true,
-    topNavLinks: [
-      { id: 'n1', label: 'الرؤية', href: '#hero' },
-      { id: 'n2', label: 'المعرض المرئي', href: '#video' },
-      { id: 'n3', label: 'القدرات', href: '#features' },
-      { id: 'n4', label: 'المجموعة', href: '#gallery' },
-      { id: 'n5', label: 'الباقات', href: '#pricing' },
-    ],
+    topNavLinks: FULL_TOPNAV_LINKS_AR.map((item) => ({ ...item })),
     topNavCtaLabel: 'احجز معاينة',
     topNavCtaHref: '#pricing',
     sidebarMode: 'collapsible',
     sidebarStyle: 'architectural-rail',
     sidebarSide: 'right',
     sidebarWidth: 264,
-    sidebarTitle: 'دليل التنقل السريع',
+    sidebarTitle: 'دليل التنقل الشامل',
     sidebarCtaLabel: 'اطلب عرضاً مخصصاً',
-    sidebarItems: [
-      { id: 's1', label: 'الواجهة الرئيسية', href: '#hero', caption: 'المقدمة والعرض', icon: 'home' },
-      { id: 's2', label: 'مشغّل الفيديو المدمج', href: '#video', caption: 'عرض متكيف', icon: 'film' },
-      { id: 's3', label: 'تفاصيل التنفيذ', href: '#features', caption: 'الخطوات والمزايا', icon: 'layers' },
-      { id: 's4', label: 'معرض الأعمال', href: '#gallery', caption: 'مختارات حصرية', icon: 'grid' },
-      { id: 's5', label: 'خطط الاشتراك', href: '#pricing', caption: 'الأسعار والتفاصيل', icon: 'tag' },
-    ],
+    sidebarItems: FULL_SIDEBAR_ITEMS_AR.map((item) => ({ ...item })),
     heroKicker: 'مجموعة القاهرة ٢٠٢٦ للتصميم والحرف المعاصرة',
     heroTitle: 'نصمم واجهات بصرية تجمع بين دفء الحرفة اليدوية ودقة الهندسة الحديثة',
     heroSubtitle:
@@ -1016,6 +1042,9 @@ function createBaseConfig(overrides: Partial<PageConfig>): PageConfig {
         published: true,
       },
     ],
+    bannerImageUrl: GENERATED_IMAGES.craftAtelier,
+    bannerTitle: 'مجموعة القاهرة ٢٠٢٦ محدودة الإصدار — متاحة الآن للطلب الخاص',
+    bannerSubtitle: 'تغليف فاخر وشهادة أصالة موقعة مع شحن مؤمّن لكافة المحافظات.',
     featuresTitle: 'مرتكزات التجربة البصرية',
     features: [
       {
@@ -1048,11 +1077,18 @@ function createBaseConfig(overrides: Partial<PageConfig>): PageConfig {
         metric: 'استجابة فورية',
       },
     ],
+    artistAvatarUrl: '',
+    artistDisplayName: 'كريم المنياوي',
+    artistRole: 'فنان تشكيلي ومؤسس الاستوديو',
     artistStoryTitle: 'قصة الفنان والحرفة وراء كل قطعة',
     artistStoryText:
       'من قلب الورش المصرية الأصيلة، تولد كل قطعة في هذا المعرض بإصدارات محدودة وموقعة يدوياً، لتجمع بين دفء الخامة الطبيعية ودقة التصميم المعاصر.',
+    artistCustomLinks: [
+      { id: 'al1', label: 'معرض الأعمال على Behance', url: 'https://behance.net', badge: 'أعمال', enabled: true },
+      { id: 'al2', label: 'موقع الورشة على الخريطة', url: 'https://maps.google.com', badge: 'زيارة', enabled: true },
+    ],
     galleryTitle: 'مختارات العرض الحصري',
-    downloadsTitle: 'ملفات الكتالوج والمواصفات للتحميل (PDF)',
+    downloadsTitle: 'مركز الملفات والكتالوجات للتحميل المباشر',
     downloads: [
       {
         id: 'dl1',
@@ -1174,6 +1210,7 @@ function createBaseConfig(overrides: Partial<PageConfig>): PageConfig {
     visibility: {
       topNav: true,
       topNavCta: true,
+      profileBanner: false,
       heroKicker: true,
       heroSubtitle: true,
       heroPrimaryCta: true,

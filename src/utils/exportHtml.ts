@@ -1,4 +1,5 @@
 import { PageConfig } from '../types/studio';
+import { deriveDownloadFilename } from './pdfDownload';
 import { parseSmartVideoUrl } from './videoParser';
 
 function escapeHtml(text: string): string {
@@ -57,24 +58,167 @@ export function generateStandaloneHtml(config: PageConfig): string {
       )}`
     : '#';
 
+  const hasSidebar = config.sidebarMode !== 'hidden';
+  const sidebarWidth =
+    config.sidebarStyle === 'compact-icons' ? 92 : Math.max(220, config.sidebarWidth || 260);
+  const isContrastSidebar = config.sidebarStyle === 'contrast-panel';
+  const sidebarBg = isContrastSidebar ? colors.text : colors.surface;
+  const sidebarFg = isContrastSidebar ? colors.background : colors.text;
+  const sidebarMuted = isContrastSidebar ? colors.background : colors.mutedText;
+
+  const renderSidebarInner = (isDrawer: boolean) =>
+    `<div style="display: flex; flex-direction: column; height: 100%; justify-content: space-between; gap: 16px;">
+      <div>
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-bottom: 12px; border-bottom: 1px solid ${colors.border}; margin-bottom: 12px;">
+          <span style="font-size: 0.78rem; font-weight: 700; opacity: 0.85;">${escapeHtml(
+            config.sidebarTitle || (config.language === 'ar' ? 'أقسام المتجر' : 'Directory')
+          )}</span>
+          ${
+            isDrawer
+              ? `<button type="button" onclick="rouhToggleSidebar(false)" style="border: 0; background: transparent; color: ${sidebarFg}; font-size: 1.1rem; cursor: pointer; padding: 2px 6px;">✕</button>`
+              : ''
+          }
+        </div>
+        ${
+          visibility.sidebarSearch && config.sidebarStyle !== 'compact-icons'
+            ? `<input type="search" oninput="rouhFilterSidebar(this.value)" placeholder="${
+                config.language === 'ar' ? 'ابحث في القائمة...' : 'Filter menu...'
+              }" style="width: 100%; margin-bottom: 10px; padding: 7px 10px; border-radius: 8px; border: 1px solid ${
+                colors.border
+              }; background: ${colors.background}; color: ${colors.text}; font-size: 0.78rem;" />`
+            : ''
+        }
+        <nav style="display: flex; flex-direction: column; gap: 4px;">
+          ${(config.sidebarItems || [])
+            .map((item) => {
+              const isExternal = /^https?:\/\//i.test(item.href);
+              const searchKey = `${item.label} ${item.caption || ''}`.toLowerCase();
+              return `<a class="rouh-sidebar-link" data-search="${escapeHtml(
+                searchKey
+              )}" href="${escapeHtml(item.href)}" ${
+                isExternal ? 'target="_blank" rel="noopener noreferrer"' : ''
+              } onclick="${
+                isDrawer && !isExternal ? 'rouhToggleSidebar(false)' : ''
+              }" style="display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: 10px; text-decoration: none; color: ${sidebarFg}; font-size: 0.85rem; font-weight: 600;">
+                <span>${escapeHtml(item.label)}</span>
+                ${
+                  item.caption && config.sidebarStyle !== 'compact-icons'
+                    ? `<span style="font-size: 0.72rem; opacity: 0.65; color: ${sidebarMuted}; font-weight: 400;">${escapeHtml(
+                        item.caption
+                      )}</span>`
+                    : ''
+                }
+              </a>`;
+            })
+            .join('')}
+        </nav>
+      </div>
+      ${
+        visibility.sidebarFooterCard && config.sidebarCtaLabel
+          ? `<a href="${escapeHtml(
+              config.topNavCtaHref || '#downloads'
+            )}" style="display: block; text-align: center; padding: 10px 12px; border-radius: 10px; background: ${
+              colors.accent
+            }; color: ${colors.accentText}; text-decoration: none; font-size: 0.8rem; font-weight: 700;">${escapeHtml(
+              config.sidebarCtaLabel
+            )}</a>`
+          : ''
+      }
+    </div>`;
+
+  const sidebarFixedHtml =
+    config.sidebarMode === 'fixed'
+      ? `<aside class="rouh-fixed-sidebar" style="width: ${sidebarWidth}px; flex-shrink: 0; background: ${sidebarBg}; color: ${sidebarFg}; border-${
+          config.sidebarSide === 'left' ? 'right' : 'left'
+        }: 1px solid ${colors.border}; padding: 20px 16px; position: sticky; top: 65px; align-self: flex-start; max-height: calc(100vh - 65px); overflow-y: auto;">
+          ${renderSidebarInner(false)}
+        </aside>`
+      : '';
+
+  const sidebarDrawerHtml = hasSidebar
+    ? `<div id="rouh-sidebar-backdrop" onclick="rouhToggleSidebar(false)" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.42); z-index: 60;"></div>
+       <aside id="rouh-sidebar-drawer" style="display: none; position: fixed; top: 0; bottom: 0; ${
+         config.sidebarSide === 'left' ? 'left: 0;' : 'right: 0;'
+       } width: min(${sidebarWidth}px, 86vw); background: ${sidebarBg}; color: ${sidebarFg}; z-index: 65; padding: 20px 16px; overflow-y: auto; box-shadow: 0 20px 50px rgba(0,0,0,0.28);">
+         ${renderSidebarInner(true)}
+       </aside>`
+    : '';
+
+  const storeBannerHtml =
+    visibility.profileBanner &&
+    (config.bannerImageUrl || config.bannerTitle || config.bannerSubtitle)
+      ? `<section id="store-banner" style="border-bottom: 1px solid ${colors.border}; padding: 20px 24px;">
+          <div style="max-width: 1200px; margin: 0 auto; position: relative; overflow: hidden; border: 1px solid ${
+            colors.border
+          }; border-radius: ${cardRadius}px; background: ${colors.surface}; padding: 24px 28px;">
+            ${
+              config.bannerImageUrl
+                ? `<img src="${escapeHtml(config.bannerImageUrl)}" alt="${escapeHtml(
+                    config.bannerTitle || config.brandName
+                  )}" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;" />
+                   <div style="position: absolute; inset: 0; background: linear-gradient(90deg, ${
+                     colors.background
+                   }EA 0%, ${colors.background}B8 55%, ${colors.background}66 100%);"></div>`
+                : ''
+            }
+            <div style="position: relative; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px;">
+              <div>
+                ${
+                  config.bannerTitle
+                    ? `<h2 style="margin: 0; font-family: '${activeHeading}', serif; font-size: 1.25rem;">${escapeHtml(
+                        config.bannerTitle
+                      )}</h2>`
+                    : ''
+                }
+                ${
+                  config.bannerSubtitle
+                    ? `<p style="margin: 4px 0 0 0; font-size: 0.88rem; color: ${colors.mutedText};">${escapeHtml(
+                        config.bannerSubtitle
+                      )}</p>`
+                    : ''
+                }
+              </div>
+              ${
+                config.artistAvatarUrl
+                  ? `<img src="${escapeHtml(config.artistAvatarUrl)}" alt="${escapeHtml(
+                      config.artistDisplayName || config.brandName
+                    )}" style="width: 56px; height: 56px; border-radius: 999px; object-fit: cover; border: 2px solid ${
+                      colors.accent
+                    };" />`
+                  : ''
+              }
+            </div>
+          </div>
+        </section>`
+      : '';
+
   const navHtml = visibility.topNav
     ? `<header style="border-bottom: 1px solid ${colors.border}; background: ${colors.background}; position: ${
         config.topNavSticky ? 'sticky' : 'relative'
       }; top: 0; z-index: 40;">
-        <div style="max-width: 1200px; margin: 0 auto; padding: 16px 24px; display: flex; align-items: center; justify-content: space-between; gap: 24px;">
-          <a href="#top" style="display: flex; align-items: center; gap: 10px; text-decoration: none; color: ${colors.text}; font-weight: 700; font-size: 1.15rem; font-family: '${activeHeading}', serif;">
+        <div style="max-width: 1200px; margin: 0 auto; padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px;">
+          <div style="display: flex; align-items: center; gap: 12px;">
             ${
-              config.logoUrl
-                ? `<img src="${escapeHtml(config.logoUrl)}" alt="${escapeHtml(config.brandName)}" style="height: ${config.logoSize}px; width: auto; object-fit: contain;" />`
+              hasSidebar
+                ? `<button type="button" onclick="rouhToggleSidebar(true)" class="${
+                    config.sidebarMode === 'fixed' ? 'rouh-mobile-only-btn' : ''
+                  }" style="border: 1px solid ${colors.border}; background: ${colors.surface}; color: ${colors.text}; border-radius: 8px; padding: 6px 10px; cursor: pointer; font-weight: 700;">☰</button>`
                 : ''
             }
-            ${config.showBrandText ? `<span>${escapeHtml(config.brandName)}</span>` : ''}
-          </a>
-          <nav style="display: flex; align-items: center; gap: 24px; flex-wrap: wrap;">
+            <a href="#top" style="display: flex; align-items: center; gap: 10px; text-decoration: none; color: ${colors.text}; font-weight: 700; font-size: 1.15rem; font-family: '${activeHeading}', serif;">
+              ${
+                config.logoUrl
+                  ? `<img src="${escapeHtml(config.logoUrl)}" alt="${escapeHtml(config.brandName)}" style="height: ${config.logoSize}px; width: auto; object-fit: contain;" />`
+                  : ''
+              }
+              ${config.showBrandText ? `<span>${escapeHtml(config.brandName)}</span>` : ''}
+            </a>
+          </div>
+          <nav style="display: flex; align-items: center; gap: 20px; flex-wrap: wrap;">
             ${config.topNavLinks
               .map(
                 (l) =>
-                  `<a href="${escapeHtml(l.href)}" style="color: ${colors.mutedText}; text-decoration: none; font-size: 0.92rem; font-weight: 500;">${escapeHtml(
+                  `<a href="${escapeHtml(l.href)}" style="color: ${colors.mutedText}; text-decoration: none; font-size: 0.9rem; font-weight: 500;">${escapeHtml(
                     l.label
                   )}</a>`
               )
@@ -232,17 +376,75 @@ export function generateStandaloneHtml(config: PageConfig): string {
             config.galleryTitle
           )}</h2>
           ${
-            visibility.artistStory && (config.artistStoryTitle || config.artistStoryText)
-              ? `<div style="background: ${colors.surface}; border: 1px solid ${colors.border}; border-radius: ${cardRadius}px; padding: 24px; margin-bottom: 32px;">
-                  <div style="font-size: 0.75rem; font-weight: 700; color: ${colors.accent}; margin-bottom: 6px;">${
-                  config.language === 'ar' ? 'قصة الاستوديو' : 'ATELIER STORY'
+            visibility.artistStory &&
+            (config.artistStoryTitle ||
+              config.artistStoryText ||
+              config.artistDisplayName ||
+              config.artistAvatarUrl ||
+              (config.artistCustomLinks && config.artistCustomLinks.some((l) => l.enabled && l.url)))
+              ? `<div id="artist-story" style="background: ${colors.surface}; border: 1px solid ${colors.border}; border-radius: ${cardRadius}px; padding: 24px; margin-bottom: 32px; display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start;">
+                  ${
+                    config.artistAvatarUrl
+                      ? `<img src="${escapeHtml(config.artistAvatarUrl)}" alt="${escapeHtml(
+                          config.artistDisplayName || config.brandName
+                        )}" style="width: 80px; height: 80px; border-radius: 16px; object-fit: cover; border: 1px solid ${
+                          colors.border
+                        }; flex-shrink: 0;" />`
+                      : ''
+                  }
+                  <div style="flex: 1; min-width: 240px;">
+                    <div style="font-size: 0.75rem; font-weight: 700; color: ${colors.accent}; margin-bottom: 6px;">${
+                  config.language === 'ar' ? 'نبذة الفنان والاستوديو' : 'ARTIST PROFILE & STORY'
+                }${
+                  config.artistDisplayName
+                    ? ` · <span style="color: ${colors.text};">${escapeHtml(config.artistDisplayName)}${
+                        config.artistRole ? ` (${escapeHtml(config.artistRole)})` : ''
+                      }</span>`
+                    : ''
                 }</div>
-                  <h3 style="margin: 0 0 8px 0; font-family: '${activeHeading}', serif; font-size: 1.35rem;">${escapeHtml(
-                    config.artistStoryTitle || ''
-                  )}</h3>
-                  <p style="margin: 0; color: ${colors.mutedText}; max-width: 72ch; font-size: 0.95rem;">${escapeHtml(
-                    config.artistStoryText || ''
-                  )}</p>
+                    ${
+                      config.artistStoryTitle
+                        ? `<h3 style="margin: 0 0 8px 0; font-family: '${activeHeading}', serif; font-size: 1.35rem;">${escapeHtml(
+                            config.artistStoryTitle
+                          )}</h3>`
+                        : ''
+                    }
+                    ${
+                      config.artistStoryText
+                        ? `<p style="margin: 0; color: ${colors.mutedText}; max-width: 72ch; font-size: 0.95rem;">${escapeHtml(
+                            config.artistStoryText
+                          )}</p>`
+                        : ''
+                    }
+                    ${
+                      config.artistCustomLinks &&
+                      config.artistCustomLinks.some((l) => l.enabled && l.url.trim())
+                        ? `<div style="margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px;">
+                            ${config.artistCustomLinks
+                              .filter((l) => l.enabled && l.url.trim())
+                              .map(
+                                (link) =>
+                                  `<a href="${escapeHtml(
+                                    link.url
+                                  )}" target="_blank" rel="noopener noreferrer" style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 8px; border: 1px solid ${
+                                    colors.border
+                                  }; background: ${colors.background}; color: ${
+                                    colors.text
+                                  }; text-decoration: none; font-size: 0.8rem; font-weight: 600;">${escapeHtml(
+                                    link.label
+                                  )}${
+                                    link.badge
+                                      ? ` <span style="background: ${colors.accent}; color: ${colors.accentText}; border-radius: 4px; padding: 1px 6px; font-size: 0.7rem;">${escapeHtml(
+                                          link.badge
+                                        )}</span>`
+                                      : ''
+                                  }</a>`
+                              )
+                              .join('')}
+                          </div>`
+                        : ''
+                    }
+                  </div>
                 </div>`
               : ''
           }
@@ -303,20 +505,23 @@ export function generateStandaloneHtml(config: PageConfig): string {
           )}</h2>
           <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px;">
             ${publishedDownloads
-              .map(
-                (pdf) => `<div class="rouh-reveal" style="background: ${colors.surface}; border: 1px solid ${colors.border}; border-radius: ${cardRadius}px; padding: 22px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px;">
+              .map((doc) => {
+                const fileExtLabel = escapeHtml((doc.fileExt || 'FILE').toUpperCase());
+                const fileName = escapeHtml(deriveDownloadFilename(doc, doc.fileUrl || ''));
+                const btnText = escapeHtml(
+                  doc.buttonLabel || (config.language === 'ar' ? 'تحميل الملف' : 'Download File')
+                );
+                return `<div class="rouh-reveal" style="background: ${colors.surface}; border: 1px solid ${colors.border}; border-radius: ${cardRadius}px; padding: 22px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px;">
                   <div>
-                    <div style="font-size: 0.75rem; font-weight: 700; color: ${colors.accent}; margin-bottom: 6px;">PDF · ${escapeHtml(pdf.fileSize)}</div>
-                    <h3 style="margin: 0 0 6px 0; font-family: '${activeHeading}', serif; font-size: 1.15rem;">${escapeHtml(pdf.title)}</h3>
-                    <p style="margin: 0; color: ${colors.mutedText}; font-size: 0.9rem;">${escapeHtml(pdf.description)}</p>
+                    <div style="font-size: 0.75rem; font-weight: 700; color: ${colors.accent}; margin-bottom: 6px;">${fileExtLabel} · ${escapeHtml(doc.fileSize)}</div>
+                    <h3 style="margin: 0 0 6px 0; font-family: '${activeHeading}', serif; font-size: 1.15rem;">${escapeHtml(doc.title)}</h3>
+                    <p style="margin: 0; color: ${colors.mutedText}; font-size: 0.9rem;">${escapeHtml(doc.description)}</p>
                   </div>
                   <a href="${
-                    pdf.fileUrl.startsWith('sample://') ? '#' : escapeHtml(pdf.fileUrl)
-                  }" download="${escapeHtml(pdf.title)}.pdf" style="display: inline-block; text-align: center; background: ${colors.accent}; color: ${colors.accentText}; padding: 10px 18px; border-radius: 10px; text-decoration: none; font-weight: 600; font-size: 0.9rem;">${
-                    config.language === 'ar' ? 'تحميل ملف PDF' : 'Download PDF'
-                  }</a>
-                </div>`
-              )
+                    doc.fileUrl.startsWith('sample://') ? '#' : escapeHtml(doc.fileUrl)
+                  }" download="${fileName}" style="display: inline-block; text-align: center; background: ${colors.accent}; color: ${colors.accentText}; padding: 10px 18px; border-radius: 10px; text-decoration: none; font-weight: 600; font-size: 0.9rem;">${btnText}</a>
+                </div>`;
+              })
               .join('')}
           </div>
         </section>`
@@ -568,12 +773,26 @@ export function generateStandaloneHtml(config: PageConfig): string {
         grid-column: span 2;
       }
     }
+    .rouh-shell { display: flex; align-items: stretch; }
+    .rouh-shell-main { flex: 1; min-width: 0; }
+    .rouh-fixed-sidebar { display: none; }
+    .rouh-mobile-only-btn { display: inline-flex; }
+    @media (min-width: 1024px) {
+      .rouh-fixed-sidebar { display: block; }
+      .rouh-mobile-only-btn { display: none !important; }
+    }
   </style>
 </head>
 <body id="top">
   ${marqueeHtml}
   ${navHtml}
-  <main>
+  ${sidebarDrawerHtml}
+  <div class="rouh-shell">
+    ${config.sidebarMode === 'fixed' && config.sidebarSide === 'right' && config.direction === 'rtl' ? sidebarFixedHtml : ''}
+    ${config.sidebarMode === 'fixed' && config.sidebarSide === 'left' && config.direction === 'ltr' ? sidebarFixedHtml : ''}
+    <div class="rouh-shell-main">
+      ${storeBannerHtml}
+      <main>
     <section style="position: relative; overflow: hidden; min-height: 520px; display: flex; align-items: center; border-bottom: 1px solid ${colors.border};">
       ${
         heroMedia.placement === 'behind' && heroMedia.imageUrl
@@ -622,8 +841,11 @@ export function generateStandaloneHtml(config: PageConfig): string {
       </div>
     </section>
 
-    ${orderedSectionsHtml}
-  </main>
+      ${orderedSectionsHtml}
+      </main>
+    </div>
+    ${config.sidebarMode === 'fixed' && ((config.sidebarSide === 'left' && config.direction === 'rtl') || (config.sidebarSide === 'right' && config.direction === 'ltr')) ? sidebarFixedHtml : ''}
+  </div>
 
   ${
     visibility.footer
@@ -660,6 +882,21 @@ export function generateStandaloneHtml(config: PageConfig): string {
 
   <script>
     (function () {
+      window.rouhToggleSidebar = function (open) {
+        var d = document.getElementById('rouh-sidebar-drawer');
+        var b = document.getElementById('rouh-sidebar-backdrop');
+        if (!d || !b) return;
+        d.style.display = open ? 'block' : 'none';
+        b.style.display = open ? 'block' : 'none';
+      };
+      window.rouhFilterSidebar = function (query) {
+        var q = (query || '').toLowerCase().trim();
+        document.querySelectorAll('.rouh-sidebar-link').forEach(function (el) {
+          var hay = (el.getAttribute('data-search') || '').toLowerCase();
+          el.style.display = !q || hay.indexOf(q) !== -1 ? 'flex' : 'none';
+        });
+      };
+
       var slides = document.querySelectorAll('.rouh-offer-slide');
       var idx = 0;
       window.rouhShiftOffer = function (delta) {

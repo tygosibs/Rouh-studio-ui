@@ -6,16 +6,23 @@ import {
   Copy,
   Database,
   Download,
+  FileDown,
   Globe,
+  Image as ImageIcon,
   LayoutGrid,
+  Link2,
   Paintbrush,
   Palette,
+  PanelLeft,
+  Plus,
   RotateCcw,
   Search,
   ShieldCheck,
   SlidersHorizontal,
-  Sparkles,
+  Trash2,
   Type,
+  Upload,
+  User,
   Waves,
   X,
   Zap,
@@ -30,6 +37,10 @@ import {
 } from '../data/colorLibraries';
 import {
   applyTypographyPersona,
+  FULL_SIDEBAR_ITEMS_AR,
+  FULL_SIDEBAR_ITEMS_EN,
+  FULL_TOPNAV_LINKS_AR,
+  FULL_TOPNAV_LINKS_EN,
   getThemeMotionNature,
   STORE_LAYOUT_MODES,
   switchConfigLanguage,
@@ -38,11 +49,12 @@ import {
   MotionRevealStyle,
   OfferDisplayMode,
   PageConfig,
+  SidebarMode,
   StoreLayoutMode,
   TypographyPersona,
   UiLanguage,
 } from '../types/studio';
-import { saveStoreConfigToDb } from '../utils/analytics';
+import { saveStoreConfigToDb, uploadFileToServer } from '../utils/analytics';
 
 type DrawerTab = 'layouts' | 'themes' | 'typography' | 'motion' | 'tuning';
 
@@ -148,6 +160,7 @@ export const RouhQuickPanel: React.FC<RouhQuickPanelProps> = ({
   const [jsonModalOpen, setJsonModalOpen] = useState(false);
   const [copiedJson, setCopiedJson] = useState(false);
   const [savingDb, setSavingDb] = useState(false);
+  const [uploadingQuickIdx, setUploadingQuickIdx] = useState<number | null>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
   const isAr = uiLang === 'ar';
@@ -159,6 +172,62 @@ export const RouhQuickPanel: React.FC<RouhQuickPanelProps> = ({
     window.setTimeout(() => {
       setToastMsg((curr) => (curr === msg ? null : curr));
     }, 2400);
+  };
+
+  const handleQuickImageUpload = async (
+    e: React.ChangeEvent<HTMLInputElement>,
+    target: 'banner' | 'avatar'
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const uploaded = await uploadFileToServer(file);
+      onChange((prev) =>
+        target === 'banner'
+          ? { ...prev, bannerImageUrl: uploaded.url }
+          : { ...prev, artistAvatarUrl: uploaded.url }
+      );
+      triggerToast(isAr ? 'تم رفع الصورة بنجاح' : 'Image uploaded');
+    } catch {
+      triggerToast(isAr ? 'تعذر رفع الصورة' : 'Failed to upload image');
+    } finally {
+      e.target.value = '';
+    }
+  };
+
+  const handleQuickFileUpload = async (
+    e: React.ChangeEvent<HTMLInputElement>,
+    idx: number
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingQuickIdx(idx);
+    try {
+      const uploaded = await uploadFileToServer(file);
+      onChange((prev) => {
+        const next = [...prev.downloads];
+        if (next[idx]) {
+          const baseName = uploaded.fileName.replace(/\.[^.]+$/, '');
+          next[idx] = {
+            ...next[idx],
+            fileUrl: uploaded.url,
+            fileSize: uploaded.fileSize,
+            fileName: uploaded.fileName,
+            fileExt: uploaded.fileExt,
+            title: next[idx].title || baseName || uploaded.fileName,
+          };
+        }
+        return { ...prev, downloads: next };
+      });
+      triggerToast(isAr ? `تم رفع الملف (${uploaded.fileExt})` : `Uploaded (${uploaded.fileExt})`);
+    } catch (err) {
+      triggerToast(
+        err instanceof Error ? err.message : isAr ? 'تعذر رفع الملف' : 'File upload failed'
+      );
+    } finally {
+      setUploadingQuickIdx(null);
+      e.target.value = '';
+    }
   };
 
   const filteredPalettes = useMemo(() => {
@@ -425,6 +494,93 @@ export const RouhQuickPanel: React.FC<RouhQuickPanelProps> = ({
                     </button>
                   );
                 })}
+              </div>
+
+              {/* Sidebar & Top Navbar Directory Controls */}
+              <div className="space-y-3 border-t border-stone-200 pt-4 dark:border-stone-800">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 text-xs font-bold text-stone-900 dark:text-stone-100">
+                    <PanelLeft className="h-3.5 w-3.5" />
+                    <span>
+                      {isAr ? 'القائمة الجانبية والعلوية (دليل الصفحات)' : 'Sidebar & Top Directory'}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-3 gap-1.5">
+                  {(
+                    [
+                      { id: 'fixed', label: isAr ? 'ثابتة ظاهرة' : 'Fixed Rail' },
+                      { id: 'collapsible', label: isAr ? 'منسدلة بالضغط' : 'Collapsible' },
+                      { id: 'hidden', label: isAr ? 'مخفية' : 'Hidden' },
+                    ] as { id: SidebarMode; label: string }[]
+                  ).map((m) => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => onChange((prev) => ({ ...prev, sidebarMode: m.id }))}
+                      className={`cursor-pointer rounded-lg border py-1.5 text-[11px] font-semibold transition-colors ${
+                        config.sidebarMode === m.id
+                          ? 'border-stone-900 bg-stone-900 text-white dark:border-stone-100 dark:bg-stone-100 dark:text-stone-950'
+                          : 'border-stone-200 bg-white text-stone-700 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-300'
+                      }`}
+                    >
+                      {m.label}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="grid grid-cols-2 gap-1.5">
+                  {(['right', 'left'] as const).map((side) => (
+                    <button
+                      key={side}
+                      type="button"
+                      onClick={() => onChange((prev) => ({ ...prev, sidebarSide: side }))}
+                      className={`cursor-pointer rounded-lg border py-1.5 text-[11px] font-semibold ${
+                        config.sidebarSide === side
+                          ? 'border-stone-900 bg-stone-100 text-stone-950 dark:border-stone-300 dark:bg-stone-800 dark:text-stone-100'
+                          : 'border-stone-200 bg-white text-stone-600 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-400'
+                      }`}
+                    >
+                      {side === 'right'
+                        ? isAr
+                          ? 'القائمة يميناً'
+                          : 'Right Rail'
+                        : isAr
+                        ? 'القائمة يساراً'
+                        : 'Left Rail'}
+                    </button>
+                  ))}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    onChange((prev) => ({
+                      ...prev,
+                      sidebarMode: prev.sidebarMode === 'hidden' ? 'fixed' : prev.sidebarMode,
+                      visibility: { ...prev.visibility, topNav: true },
+                      topNavLinks:
+                        prev.language === 'ar'
+                          ? FULL_TOPNAV_LINKS_AR.map((l) => ({ ...l }))
+                          : FULL_TOPNAV_LINKS_EN.map((l) => ({ ...l })),
+                      sidebarItems:
+                        prev.language === 'ar'
+                          ? FULL_SIDEBAR_ITEMS_AR.map((s) => ({ ...s }))
+                          : FULL_SIDEBAR_ITEMS_EN.map((s) => ({ ...s })),
+                    }));
+                    triggerToast(
+                      isAr
+                        ? 'تمت تعبئة القائمة العلوية والجانبية بكل الأقسام'
+                        : 'Populated full Top Nav & Sidebar directory'
+                    );
+                  }}
+                  className="w-full cursor-pointer rounded-xl border border-stone-300 bg-stone-50 px-3 py-2 text-[11px] font-bold text-stone-800 transition-colors hover:bg-stone-100 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100 dark:hover:bg-stone-800"
+                >
+                  {isAr
+                    ? 'تعبئة القائمة الجانبية والعلوية بكل أقسام المتجر'
+                    : 'Auto-Fill Full Storefront Directory'}
+                </button>
               </div>
             </div>
           )}
@@ -1199,22 +1355,128 @@ export const RouhQuickPanel: React.FC<RouhQuickPanelProps> = ({
                 </div>
               </div>
 
-              {/* Toggle Switch: Artist Story Above Products */}
+              {/* Optional Storefront Banner Toggle & Settings */}
               <div className="space-y-3 rounded-xl border border-stone-200 bg-stone-50/70 p-3.5 dark:border-stone-800 dark:bg-stone-900/60">
                 <div className="flex items-center justify-between gap-3">
                   <div>
                     <div className="flex items-center gap-1.5 text-xs font-bold text-stone-900 dark:text-stone-100">
-                      <Sparkles className="h-3.5 w-3.5" />
+                      <ImageIcon className="h-3.5 w-3.5" />
+                      <span>{isAr ? 'البانر الترحيبي الاختياري' : 'Optional Store Banner'}</span>
+                    </div>
+                    <p className="mt-0.5 text-[10px] text-stone-500 dark:text-stone-400">
+                      {isAr
+                        ? 'شريط بصري أعلى الصفحة لعرض رسالة أو صورة ترحيبية.'
+                        : 'Optional banner strip above the hero section.'}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={config.visibility.profileBanner}
+                    onClick={() =>
+                      onChange((prev) => ({
+                        ...prev,
+                        visibility: {
+                          ...prev.visibility,
+                          profileBanner: !prev.visibility.profileBanner,
+                        },
+                      }))
+                    }
+                    className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors ${
+                      config.visibility.profileBanner
+                        ? 'bg-stone-900 dark:bg-stone-100'
+                        : 'bg-stone-300 dark:bg-stone-700'
+                    }`}
+                  >
+                    <span
+                      className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform dark:bg-stone-950 ${
+                        config.visibility.profileBanner
+                          ? uiLang === 'ar'
+                            ? '-translate-x-6'
+                            : 'translate-x-6'
+                          : uiLang === 'ar'
+                          ? '-translate-x-1'
+                          : 'translate-x-1'
+                      }`}
+                    />
+                  </button>
+                </div>
+
+                {config.visibility.profileBanner && (
+                  <div className="space-y-2 border-t border-stone-200 pt-3 dark:border-stone-800">
+                    <input
+                      type="text"
+                      value={config.bannerTitle || ''}
+                      onChange={(e) =>
+                        onChange((prev) => ({ ...prev, bannerTitle: e.target.value }))
+                      }
+                      placeholder={isAr ? 'عنوان البانر' : 'Banner headline'}
+                      className="w-full rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-stone-900 outline-none focus:border-stone-500 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100"
+                    />
+                    <input
+                      type="text"
+                      value={config.bannerSubtitle || ''}
+                      onChange={(e) =>
+                        onChange((prev) => ({ ...prev, bannerSubtitle: e.target.value }))
+                      }
+                      placeholder={isAr ? 'وصف البانر' : 'Banner subtitle'}
+                      className="w-full rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-[11px] text-stone-800 outline-none focus:border-stone-500 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-200"
+                    />
+                    <div className="flex items-center gap-1.5">
+                      <input
+                        type="text"
+                        dir="ltr"
+                        value={
+                          (config.bannerImageUrl || '').startsWith('data:')
+                            ? 'uploaded://banner'
+                            : config.bannerImageUrl || ''
+                        }
+                        onChange={(e) =>
+                          onChange((prev) => ({ ...prev, bannerImageUrl: e.target.value }))
+                        }
+                        placeholder="https://.../banner.jpg"
+                        className="min-w-0 flex-1 rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-[11px] text-stone-900 outline-none dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100"
+                      />
+                      <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-stone-200 bg-white px-2 py-1.5 text-[10px] font-semibold text-stone-700 hover:bg-stone-100 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200">
+                        <Upload className="h-3 w-3" />
+                        <span>{isAr ? 'رفع' : 'Upload'}</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) => handleQuickImageUpload(e, 'banner')}
+                          className="hidden"
+                        />
+                      </label>
+                      {config.bannerImageUrl && (
+                        <button
+                          type="button"
+                          onClick={() => onChange((prev) => ({ ...prev, bannerImageUrl: '' }))}
+                          className="cursor-pointer rounded-lg border border-stone-200 p-1.5 text-stone-500 hover:text-red-600 dark:border-stone-700"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Toggle Switch: Artist Profile, Avatar, Bio & Custom Links */}
+              <div className="space-y-3 rounded-xl border border-stone-200 bg-stone-50/70 p-3.5 dark:border-stone-800 dark:bg-stone-900/60">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <div className="flex items-center gap-1.5 text-xs font-bold text-stone-900 dark:text-stone-100">
+                      <User className="h-3.5 w-3.5" />
                       <span>
                         {isAr
-                          ? 'قصة الفنان فوق المنتجات'
-                          : 'Artist Story Above Products'}
+                          ? 'بطاقة الفنان، الصورة والروابط'
+                          : 'Artist Bio, Avatar & Links'}
                       </span>
                     </div>
                     <p className="mt-0.5 text-[10px] text-stone-500 dark:text-stone-400">
                       {isAr
-                        ? 'إظهار أو إخفاء نبذة القصة الإبداعية أعلى شبكة المعروضات.'
-                        : 'Show or hide the artist story card right above the gallery.'}
+                        ? 'إضافة اختيارية لصورتك الشخصية، نبذتك، وروابطك المخصصة.'
+                        : 'Optional personal photo, story bio, and custom links.'}
                     </p>
                   </div>
 
@@ -1253,6 +1515,63 @@ export const RouhQuickPanel: React.FC<RouhQuickPanelProps> = ({
 
                 {config.visibility.artistStory && (
                   <div className="space-y-2 border-t border-stone-200 pt-3 dark:border-stone-800">
+                    <div className="grid grid-cols-2 gap-1.5">
+                      <input
+                        type="text"
+                        value={config.artistDisplayName || ''}
+                        onChange={(e) =>
+                          onChange((prev) => ({ ...prev, artistDisplayName: e.target.value }))
+                        }
+                        placeholder={isAr ? 'اسم الفنان' : 'Artist Name'}
+                        className="rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-stone-900 outline-none dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100"
+                      />
+                      <input
+                        type="text"
+                        value={config.artistRole || ''}
+                        onChange={(e) =>
+                          onChange((prev) => ({ ...prev, artistRole: e.target.value }))
+                        }
+                        placeholder={isAr ? 'التخصص' : 'Craft / Role'}
+                        className="rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-[11px] text-stone-900 outline-none dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100"
+                      />
+                    </div>
+
+                    <div className="flex items-center gap-1.5">
+                      <input
+                        type="text"
+                        dir="ltr"
+                        value={
+                          (config.artistAvatarUrl || '').startsWith('data:')
+                            ? 'uploaded://avatar'
+                            : config.artistAvatarUrl || ''
+                        }
+                        onChange={(e) =>
+                          onChange((prev) => ({ ...prev, artistAvatarUrl: e.target.value }))
+                        }
+                        placeholder={isAr ? 'رابط الصورة الشخصية (اختياري)' : 'Avatar URL (optional)'}
+                        className="min-w-0 flex-1 rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-[11px] text-stone-900 outline-none dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100"
+                      />
+                      <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-stone-200 bg-white px-2 py-1.5 text-[10px] font-semibold text-stone-700 hover:bg-stone-100 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200">
+                        <Upload className="h-3 w-3" />
+                        <span>{isAr ? 'صورة' : 'Photo'}</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) => handleQuickImageUpload(e, 'avatar')}
+                          className="hidden"
+                        />
+                      </label>
+                      {config.artistAvatarUrl && (
+                        <button
+                          type="button"
+                          onClick={() => onChange((prev) => ({ ...prev, artistAvatarUrl: '' }))}
+                          className="cursor-pointer rounded-lg border border-stone-200 p-1.5 text-stone-500 hover:text-red-600 dark:border-stone-700"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </button>
+                      )}
+                    </div>
+
                     <input
                       type="text"
                       value={config.artistStoryTitle}
@@ -1271,8 +1590,209 @@ export const RouhQuickPanel: React.FC<RouhQuickPanelProps> = ({
                       placeholder={isAr ? 'نص قصة الفنان والحرفة...' : 'Artist story text...'}
                       className="w-full rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-[11px] text-stone-800 outline-none focus:border-stone-500 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-200"
                     />
+
+                    {/* Custom Links inside Drawer */}
+                    <div className="space-y-1.5 border-t border-stone-200 pt-2 dark:border-stone-800">
+                      <div className="flex items-center justify-between">
+                        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-stone-700 dark:text-stone-300">
+                          <Link2 className="h-3 w-3" />
+                          <span>{isAr ? 'الروابط المخصصة' : 'Custom Links'}</span>
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onChange((prev) => ({
+                              ...prev,
+                              artistCustomLinks: [
+                                ...(prev.artistCustomLinks || []),
+                                {
+                                  id: `alink-${Date.now()}`,
+                                  label: isAr ? 'رابط جديد' : 'New Link',
+                                  url: 'https://',
+                                  badge: '',
+                                  enabled: true,
+                                },
+                              ],
+                            }))
+                          }
+                          className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-stone-200 bg-white px-2 py-0.5 text-[10px] font-semibold dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200"
+                        >
+                          <Plus className="h-2.5 w-2.5" />
+                          <span>{isAr ? 'إضافة' : 'Add'}</span>
+                        </button>
+                      </div>
+
+                      {(config.artistCustomLinks || []).map((alink, aIdx) => (
+                        <div
+                          key={alink.id}
+                          className="space-y-1 rounded-lg border border-stone-200 bg-white p-2 dark:border-stone-800 dark:bg-stone-950"
+                        >
+                          <div className="flex items-center gap-1">
+                            <input
+                              type="text"
+                              value={alink.label}
+                              onChange={(e) =>
+                                onChange((prev) => {
+                                  const next = [...(prev.artistCustomLinks || [])];
+                                  next[aIdx] = { ...next[aIdx], label: e.target.value };
+                                  return { ...prev, artistCustomLinks: next };
+                                })
+                              }
+                              placeholder={isAr ? 'الاسم' : 'Label'}
+                              className="min-w-0 flex-1 rounded border border-stone-200 bg-stone-50 px-2 py-1 text-[10px] dark:border-stone-800 dark:bg-stone-900"
+                            />
+                            <button
+                              type="button"
+                              onClick={() =>
+                                onChange((prev) => ({
+                                  ...prev,
+                                  artistCustomLinks: (prev.artistCustomLinks || []).filter(
+                                    (x) => x.id !== alink.id
+                                  ),
+                                }))
+                              }
+                              className="cursor-pointer p-1 text-stone-400 hover:text-red-600"
+                            >
+                              <Trash2 className="h-3 w-3" />
+                            </button>
+                          </div>
+                          <input
+                            type="text"
+                            dir="ltr"
+                            value={alink.url}
+                            onChange={(e) =>
+                              onChange((prev) => {
+                                const next = [...(prev.artistCustomLinks || [])];
+                                next[aIdx] = { ...next[aIdx], url: e.target.value };
+                                return { ...prev, artistCustomLinks: next };
+                              })
+                            }
+                            placeholder="https://..."
+                            className="w-full rounded border border-stone-200 bg-stone-50 px-2 py-1 text-[10px] dark:border-stone-800 dark:bg-stone-900"
+                          />
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 )}
+              </div>
+
+              {/* Quick Universal File Uploads (Any File Type) */}
+              <div className="space-y-2.5 rounded-xl border border-stone-200 bg-stone-50/70 p-3.5 dark:border-stone-800 dark:bg-stone-900/60">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 text-xs font-bold text-stone-900 dark:text-stone-100">
+                    <FileDown className="h-3.5 w-3.5" />
+                    <span>{isAr ? 'رفع ملفات للتحميل (أي صيغة)' : 'Downloadable Files (Any Type)'}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onChange((prev) => ({
+                        ...prev,
+                        visibility: { ...prev.visibility, downloadsSection: true },
+                        downloads: [
+                          ...prev.downloads,
+                          {
+                            id: `file-${Date.now()}`,
+                            title: isAr ? 'ملف جديد للتحميل' : 'New File',
+                            description: isAr ? 'وصف مختصر يظهر للزوار' : 'Notes next to file',
+                            fileUrl: 'sample://catalog',
+                            fileSize: '420 KB',
+                            fileName: 'catalog.pdf',
+                            fileExt: 'PDF',
+                            buttonLabel: isAr ? 'تحميل الملف' : 'Download',
+                            published: true,
+                          },
+                        ],
+                      }))
+                    }
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-stone-200 bg-white px-2 py-1 text-[10px] font-semibold dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200"
+                  >
+                    <Plus className="h-3 w-3" />
+                    <span>{isAr ? 'إضافة ملف' : 'Add'}</span>
+                  </button>
+                </div>
+
+                {config.downloads.map((doc, dIdx) => (
+                  <div
+                    key={doc.id}
+                    className="space-y-1.5 rounded-lg border border-stone-200 bg-white p-2.5 dark:border-stone-800 dark:bg-stone-950"
+                  >
+                    <div className="flex items-center justify-between gap-1.5">
+                      <span className="rounded bg-stone-100 px-1.5 py-0.5 font-mono text-[9px] font-bold text-stone-700 dark:bg-stone-800 dark:text-stone-300">
+                        {doc.fileExt || 'FILE'} · {doc.fileSize}
+                      </span>
+                      <div className="flex items-center gap-1">
+                        <label className="inline-flex cursor-pointer items-center gap-1 rounded border border-stone-200 bg-stone-50 px-2 py-0.5 text-[10px] font-semibold hover:bg-stone-100 dark:border-stone-700 dark:bg-stone-900">
+                          <Upload className="h-2.5 w-2.5" />
+                          <span>
+                            {uploadingQuickIdx === dIdx
+                              ? '...'
+                              : isAr
+                              ? 'رفع أي ملف'
+                              : 'Upload'}
+                          </span>
+                          <input
+                            type="file"
+                            onChange={(e) => handleQuickFileUpload(e, dIdx)}
+                            className="hidden"
+                          />
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onChange((prev) => ({
+                              ...prev,
+                              downloads: prev.downloads.filter((x) => x.id !== doc.id),
+                            }))
+                          }
+                          className="cursor-pointer p-1 text-stone-400 hover:text-red-600"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </button>
+                      </div>
+                    </div>
+                    <input
+                      type="text"
+                      value={doc.title}
+                      onChange={(e) =>
+                        onChange((prev) => {
+                          const next = [...prev.downloads];
+                          next[dIdx] = { ...next[dIdx], title: e.target.value };
+                          return { ...prev, downloads: next };
+                        })
+                      }
+                      placeholder={isAr ? 'عنوان الملف' : 'File title'}
+                      className="w-full rounded border border-stone-200 bg-stone-50 px-2 py-1 text-[11px] font-semibold dark:border-stone-800 dark:bg-stone-900"
+                    />
+                    <input
+                      type="text"
+                      value={doc.description}
+                      onChange={(e) =>
+                        onChange((prev) => {
+                          const next = [...prev.downloads];
+                          next[dIdx] = { ...next[dIdx], description: e.target.value };
+                          return { ...prev, downloads: next };
+                        })
+                      }
+                      placeholder={isAr ? 'اكتب أي كلام بجانب الملف...' : 'Write notes beside file...'}
+                      className="w-full rounded border border-stone-200 bg-stone-50 px-2 py-1 text-[10px] dark:border-stone-800 dark:bg-stone-900"
+                    />
+                    <input
+                      type="text"
+                      value={doc.buttonLabel || ''}
+                      onChange={(e) =>
+                        onChange((prev) => {
+                          const next = [...prev.downloads];
+                          next[dIdx] = { ...next[dIdx], buttonLabel: e.target.value };
+                          return { ...prev, downloads: next };
+                        })
+                      }
+                      placeholder={isAr ? 'نص زر التحميل (اختياري)' : 'Button label (optional)'}
+                      className="w-full rounded border border-stone-200 bg-stone-50 px-2 py-1 text-[10px] dark:border-stone-800 dark:bg-stone-900"
+                    />
+                  </div>
+                ))}
               </div>
             </div>
           )}

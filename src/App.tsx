@@ -75,6 +75,9 @@ function mergeWithDefaults(raw: Partial<PageConfig>): PageConfig {
     offers: Array.isArray(raw.offers) ? raw.offers : base.offers,
     downloads: Array.isArray(raw.downloads) ? raw.downloads : base.downloads,
     extraMedia: Array.isArray(raw.extraMedia) ? raw.extraMedia : base.extraMedia,
+    artistCustomLinks: Array.isArray(raw.artistCustomLinks)
+      ? raw.artistCustomLinks
+      : base.artistCustomLinks,
     colors: { ...base.colors, ...(raw.colors || {}) },
     heroMedia: { ...base.heroMedia, ...(raw.heroMedia || {}) },
     video: { ...base.video, ...(raw.video || {}) },

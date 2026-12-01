@@ -1,0 +1,69 @@
+/* ==========================================================================
+   Rouh Control Studio — Bilingual Typography System (14 Google Fonts)
+   ========================================================================== */
+
+:root {
+  --font-ar-heading: 'Amiri', serif;
+  --font-ar-body: 'IBM Plex Sans Arabic', sans-serif;
+  --font-en-heading: 'Cormorant Garamond', serif;
+  --font-en-body: 'IBM Plex Sans', sans-serif;
+}
+
+[data-typography="heritage"] {
+  --font-ar-heading: 'Amiri', serif;
+  --font-ar-body: 'IBM Plex Sans Arabic', sans-serif;
+  --font-en-heading: 'Cormorant Garamond', serif;
+  --font-en-body: 'IBM Plex Sans', sans-serif;
+}
+
+[data-typography="luxury"] {
+  --font-ar-heading: 'Amiri', serif;
+  --font-ar-body: 'Alexandria', sans-serif;
+  --font-en-heading: 'Playfair Display', serif;
+  --font-en-body: 'Plus Jakarta Sans', sans-serif;
+}
+
+[data-typography="modern"] {
+  --font-ar-heading: 'Readex Pro', sans-serif;
+  --font-ar-body: 'IBM Plex Sans Arabic', sans-serif;
+  --font-en-heading: 'Plus Jakarta Sans', sans-serif;
+  --font-en-body: 'DM Sans', sans-serif;
+}
+
+[data-typography="handmade"] {
+  --font-ar-heading: 'Aref Ruqaa', serif;
+  --font-ar-body: 'Cairo', sans-serif;
+  --font-en-heading: 'Caveat', cursive;
+  --font-en-body: 'DM Sans', sans-serif;
+}
+
+[data-typography="artistic"] {
+  --font-ar-heading: 'Lemonada', cursive;
+  --font-ar-body: 'Alexandria', sans-serif;
+  --font-en-heading: 'Syne', sans-serif;
+  --font-en-body: 'IBM Plex Sans', sans-serif;
+}
+
+html[dir="rtl"] body,
+[dir="rtl"] .rouh-storefront {
+  font-family: var(--font-ar-body);
+}
+
+html[dir="rtl"] h1,
+html[dir="rtl"] h2,
+html[dir="rtl"] h3,
+[dir="rtl"] .rouh-heading {
+  font-family: var(--font-ar-heading);
+}
+
+html[dir="ltr"] body,
+[dir="ltr"] .rouh-storefront {
+  font-family: var(--font-en-body);
+}
+
+html[dir="ltr"] h1,
+html[dir="ltr"] h2,
+html[dir="ltr"] h3,
+[dir="ltr"] .rouh-heading {
+  font-family: var(--font-en-heading);
+}

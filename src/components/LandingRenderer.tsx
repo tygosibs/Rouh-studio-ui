@@ -2,6 +2,8 @@ import React, { useMemo, useRef, useState } from 'react';
 import {
   Briefcase,
   Check,
+  Download,
+  FileText,
   Film,
   Grid,
   Home,
@@ -13,7 +15,10 @@ import {
   Tag,
   X,
 } from 'lucide-react';
-import { PageConfig, SidebarIconName } from '../types/studio';
+import { DEFAULT_SECTION_ORDER } from '../data/themes';
+import { PageConfig, PageSectionKey, SidebarIconName } from '../types/studio';
+import { triggerPdfDownload } from '../utils/pdfDownload';
+import { PromoOfferEngine } from './PromoOfferEngine';
 import { SmartVideoPlayer } from './SmartVideoPlayer';
 import { SocialWhatsAppWidget } from './SocialWhatsAppWidget';
 
@@ -68,6 +73,11 @@ export const LandingRenderer: React.FC<LandingRendererProps> = ({
     config.direction === 'rtl' ? config.arHeadingFont : config.enHeadingFont;
   const activeBodyFont =
     config.direction === 'rtl' ? config.arBodyFont : config.enBodyFont;
+  const headingScale = (config.headingScale ?? 100) / 100;
+  const bodyScale = (config.bodyScale ?? 100) / 100;
+  const heroHeadingSize = `clamp(${(1.65 * headingScale).toFixed(2)}rem, ${(3.2 * headingScale).toFixed(2)}vw, ${(3.05 * headingScale).toFixed(2)}rem)`;
+  const sectionHeadingSize = `clamp(${(1.35 * headingScale).toFixed(2)}rem, ${(2.2 * headingScale).toFixed(2)}vw, ${(1.95 * headingScale).toFixed(2)}rem)`;
+  const bodyTextSize = `${(1 * bodyScale).toFixed(2)}rem`;
 
   const filteredSidebarItems = useMemo(() => {
     if (!sidebarQuery.trim()) return config.sidebarItems;
@@ -481,6 +491,9 @@ export const LandingRenderer: React.FC<LandingRendererProps> = ({
           '--border-color': colors.border,
           '--card-radius': cardCorner,
           '--grid-gap': `${config.gridGap ?? 24}px`,
+          '--heading-scale': String(headingScale),
+          '--body-scale': String(bodyScale),
+          fontSize: bodyTextSize,
           '--canvas-ar-heading': `'${config.arHeadingFont}', serif`,
           '--canvas-ar-body': `'${config.arBodyFont}', sans-serif`,
           '--canvas-en-heading': `'${config.enHeadingFont}', serif`,
@@ -492,6 +505,23 @@ export const LandingRenderer: React.FC<LandingRendererProps> = ({
         {renderFixedSidebar(config.direction === 'rtl' ? 'right' : 'left')}
 
         <div className="min-w-0 flex-1">
+          {visibility.offersSection && (
+            <PromoOfferEngine
+              mode={config.offerDisplayMode || 'inline-section'}
+              motion={config.offerMotion || 'slide-rtl'}
+              autoPlay={config.offerAutoPlay ?? true}
+              intervalSec={config.offerIntervalSec ?? 5}
+              sectionTitle={config.offersSectionTitle}
+              offers={config.offers || []}
+              colors={colors}
+              language={config.language}
+              headingFont={activeHeadingFont}
+              cardCorner={cardCorner}
+              whatsappNumber={config.whatsappNumber}
+              insidePreviewFrame={insidePreviewFrame}
+              renderSlot="top"
+            />
+          )}
           {renderTopNav()}
 
           {/* Collapsible Sidebar Drawer */}
@@ -577,16 +607,20 @@ export const LandingRenderer: React.FC<LandingRendererProps> = ({
                       </p>
                     )}
                     <h1
-                      className="tiraz-heading text-3xl font-extrabold leading-tight lg:text-5xl"
+                      className="tiraz-heading font-extrabold leading-tight"
                       style={{
                         fontFamily: `'${activeHeadingFont}', sans-serif`,
+                        fontSize: heroHeadingSize,
                         textWrap: 'balance',
                       }}
                     >
                       {config.heroTitle}
                     </h1>
                     {visibility.heroSubtitle && (
-                      <p className="mt-5 max-w-xl text-base leading-relaxed lg:text-lg" style={{ color: colors.mutedText }}>
+                      <p
+                        className="mt-5 max-w-xl leading-relaxed"
+                        style={{ color: colors.mutedText, fontSize: `${(1.06 * bodyScale).toFixed(2)}rem` }}
+                      >
                         {config.heroSubtitle}
                       </p>
                     )}
@@ -662,16 +696,20 @@ export const LandingRenderer: React.FC<LandingRendererProps> = ({
                       </p>
                     )}
                     <h1
-                      className="tiraz-heading text-3xl font-extrabold leading-tight sm:text-4xl lg:text-5xl"
+                      className="tiraz-heading font-extrabold leading-tight"
                       style={{
                         fontFamily: `'${activeHeadingFont}', sans-serif`,
+                        fontSize: heroHeadingSize,
                         textWrap: 'balance',
                       }}
                     >
                       {config.heroTitle}
                     </h1>
                     {visibility.heroSubtitle && (
-                      <p className="mt-5 max-w-2xl text-base leading-relaxed lg:text-lg" style={{ color: colors.mutedText }}>
+                      <p
+                        className="mt-5 max-w-2xl leading-relaxed"
+                        style={{ color: colors.mutedText, fontSize: `${(1.08 * bodyScale).toFixed(2)}rem` }}
+                      >
                         {config.heroSubtitle}
                       </p>
                     )}
@@ -777,386 +815,564 @@ export const LandingRenderer: React.FC<LandingRendererProps> = ({
             </div>
           </section>
 
-          {/* SMART EMBEDDED VIDEO SECTION */}
-          {visibility.videoSection && video.enabled && (
-            <section
-              id="video"
-              className="border-b py-16 lg:py-20"
-              style={{ borderColor: colors.border }}
-            >
-              <div className="mx-auto max-w-[1200px] px-6">
-                <div className="mb-8 flex flex-col justify-between gap-4 md:flex-row md:items-end">
-                  <div>
-                    <h2
-                      className="tiraz-heading text-2xl font-bold lg:text-3xl"
-                      style={{ fontFamily: `'${activeHeadingFont}', sans-serif` }}
-                    >
-                      {video.sectionTitle}
-                    </h2>
-                    <p className="mt-2 max-w-2xl text-sm lg:text-base" style={{ color: colors.mutedText }}>
-                      {video.sectionSubtitle}
-                    </p>
-                  </div>
-                </div>
-
-                <SmartVideoPlayer
-                  video={video}
+          {/* ORDERED DYNAMIC PAGE SECTIONS */}
+          {(config.sectionOrder && config.sectionOrder.length > 0
+            ? config.sectionOrder
+            : DEFAULT_SECTION_ORDER
+          ).map((sectionKey: PageSectionKey) => {
+            if (sectionKey === 'offers') {
+              if (!visibility.offersSection || (config.offerDisplayMode || 'inline-section') !== 'inline-section') {
+                return null;
+              }
+              return (
+                <PromoOfferEngine
+                  key="offers"
+                  mode={config.offerDisplayMode || 'inline-section'}
+                  motion={config.offerMotion || 'slide-rtl'}
+                  autoPlay={config.offerAutoPlay ?? true}
+                  intervalSec={config.offerIntervalSec ?? 5}
+                  sectionTitle={config.offersSectionTitle}
+                  offers={config.offers || []}
                   colors={colors}
-                  compact={compactPreview}
+                  language={config.language}
+                  headingFont={activeHeadingFont}
+                  cardCorner={cardCorner}
+                  whatsappNumber={config.whatsappNumber}
+                  insidePreviewFrame={insidePreviewFrame}
+                  renderSlot="inline"
                 />
-              </div>
-            </section>
-          )}
+              );
+            }
 
-          {/* FEATURES / BENTO SECTION */}
-          {visibility.featuresSection && (
-            <section
-              id="features"
-              className="border-b py-16 lg:py-20"
-              style={{ borderColor: colors.border }}
-            >
-              <div className="mx-auto max-w-[1200px] px-6">
-                <h2
-                  className="tiraz-heading mb-10 text-2xl font-bold lg:text-3xl"
-                  style={{ fontFamily: `'${activeHeadingFont}', sans-serif` }}
+            if (sectionKey === 'video') {
+              if (!visibility.videoSection || !video.enabled) return null;
+              return (
+                <section
+                  key="video"
+                  id="video"
+                  className="border-b py-16 lg:py-20"
+                  style={{ borderColor: colors.border }}
                 >
-                  {config.featuresTitle}
-                </h2>
-
-                <div
-                  className={`grid grid-cols-1 gap-5 ${
-                    isBentoHub ? 'md:grid-cols-3' : 'md:grid-cols-2 lg:grid-cols-3'
-                  }`}
-                >
-                  {config.features.map((feat) => (
-                    <div
-                      key={feat.id}
-                      className={`border p-6 transition-transform duration-200 hover:-translate-y-0.5 ${
-                        feat.spanTwo ? 'md:col-span-2' : ''
-                      }`}
-                      style={{
-                        backgroundColor: colors.surface,
-                        borderColor: colors.border,
-                        borderRadius: cardCorner,
-                      }}
-                    >
-                      <div className="mb-4 flex items-center justify-between text-xs">
-                        <span className="font-bold tabular-nums" style={{ color: colors.accent }}>
-                          {feat.index}
-                        </span>
-                        {feat.metric && (
-                          <span className="tabular-nums" style={{ color: colors.mutedText }}>
-                            {feat.metric}
-                          </span>
-                        )}
+                  <div className="mx-auto max-w-[1200px] px-6">
+                    <div className="mb-8 flex flex-col justify-between gap-4 md:flex-row md:items-end">
+                      <div>
+                        <h2
+                          className="tiraz-heading font-bold"
+                          style={{ fontFamily: `'${activeHeadingFont}', sans-serif`, fontSize: sectionHeadingSize }}
+                        >
+                          {video.sectionTitle}
+                        </h2>
+                        <p className="mt-2 max-w-2xl text-sm lg:text-base" style={{ color: colors.mutedText }}>
+                          {video.sectionSubtitle}
+                        </p>
                       </div>
-                      <h3
-                        className="tiraz-heading mb-2 text-lg font-bold"
-                        style={{ fontFamily: `'${activeHeadingFont}', sans-serif` }}
-                      >
-                        {feat.title}
-                      </h3>
-                      <p className="text-sm leading-relaxed" style={{ color: colors.mutedText }}>
-                        {feat.description}
-                      </p>
                     </div>
-                  ))}
-                </div>
-              </div>
-            </section>
-          )}
 
-          {/* GALLERY SECTION (4 Layouts: grid, masonry, editorial, bento) */}
-          {visibility.gallerySection && config.gallery.length > 0 && (
-            <section
-              id="gallery"
-              className="border-b py-16 lg:py-20"
-              style={{ borderColor: colors.border }}
-            >
-              <div className="mx-auto max-w-[1200px] px-6">
-                <h2
-                  className="tiraz-heading mb-6 text-2xl font-bold lg:text-3xl"
-                  style={{ fontFamily: `'${activeHeadingFont}', sans-serif` }}
-                >
-                  {config.galleryTitle}
-                </h2>
-                {visibility.artistStory && (config.artistStoryTitle || config.artistStoryText) && (
-                  <div
-                    className="mb-10 border p-6 lg:p-7"
-                    style={{
-                      backgroundColor: colors.surface,
-                      borderColor: colors.border,
-                      borderRadius: cardCorner,
-                    }}
-                  >
-                    <p
-                      className="mb-2 text-xs font-bold tracking-wide"
-                      style={{ color: colors.accent }}
-                    >
-                      {config.language === 'ar' ? 'قصة الاستوديو' : 'ATELIER STORY'}
-                    </p>
-                    <h3
-                      className="tiraz-heading mb-2 text-xl font-bold lg:text-2xl"
-                      style={{ fontFamily: `'${activeHeadingFont}', sans-serif` }}
-                    >
-                      {config.artistStoryTitle}
-                    </h3>
-                    <p
-                      className="max-w-3xl text-sm leading-relaxed lg:text-base"
-                      style={{ color: colors.mutedText }}
-                    >
-                      {config.artistStoryText}
-                    </p>
+                    <SmartVideoPlayer
+                      video={video}
+                      colors={colors}
+                      compact={compactPreview}
+                    />
                   </div>
-                )}
-                <div className="rouh-gallery-container">
-                  {config.gallery.map((item, idx) => {
-                    const isEditorial = config.storeLayout === 'editorial';
-                    const isMasonry = config.storeLayout === 'masonry';
-                    const isBento = config.storeLayout === 'bento';
+                </section>
+              );
+            }
 
-                    if (isEditorial) {
-                      const reverse = idx % 2 === 1;
-                      return (
-                        <article
-                          key={item.id}
-                          className="rouh-gallery-card grid grid-cols-1 items-center gap-8 overflow-hidden border p-5 md:grid-cols-12"
+            if (sectionKey === 'features') {
+              if (!visibility.featuresSection) return null;
+              return (
+                <section
+                  key="features"
+                  id="features"
+                  className="border-b py-16 lg:py-20"
+                  style={{ borderColor: colors.border }}
+                >
+                  <div className="mx-auto max-w-[1200px] px-6">
+                    <h2
+                      className="tiraz-heading mb-10 font-bold"
+                      style={{ fontFamily: `'${activeHeadingFont}', sans-serif`, fontSize: sectionHeadingSize }}
+                    >
+                      {config.featuresTitle}
+                    </h2>
+
+                    <div
+                      className={`grid grid-cols-1 gap-5 ${
+                        isBentoHub ? 'md:grid-cols-3' : 'md:grid-cols-2 lg:grid-cols-3'
+                      }`}
+                    >
+                      {config.features.map((feat) => (
+                        <div
+                          key={feat.id}
+                          className={`border p-6 transition-transform duration-200 hover:-translate-y-0.5 ${
+                            feat.spanTwo ? 'md:col-span-2' : ''
+                          }`}
                           style={{
                             backgroundColor: colors.surface,
                             borderColor: colors.border,
                             borderRadius: cardCorner,
                           }}
                         >
-                          <div
-                            className={`aspect-[16/10] overflow-hidden md:col-span-7 ${
-                              reverse ? 'md:order-2' : ''
-                            }`}
-                            style={{ borderRadius: isSwiss ? '0px' : `${Math.max(4, (config.cardRadius ?? 14) - 4)}px` }}
+                          <div className="mb-4 flex items-center justify-between text-xs">
+                            <span className="font-bold tabular-nums" style={{ color: colors.accent }}>
+                              {feat.index}
+                            </span>
+                            {feat.metric && (
+                              <span className="tabular-nums" style={{ color: colors.mutedText }}>
+                                {feat.metric}
+                              </span>
+                            )}
+                          </div>
+                          <h3
+                            className="tiraz-heading mb-2 text-lg font-bold"
+                            style={{ fontFamily: `'${activeHeadingFont}', sans-serif` }}
                           >
-                            <img
-                              src={item.imageUrl}
-                              alt={item.title}
-                              referrerPolicy="no-referrer"
-                              className="h-full w-full object-cover transition-transform duration-500 hover:scale-105"
-                            />
-                          </div>
-                          <div className={`space-y-3 md:col-span-5 ${reverse ? 'md:order-1' : ''}`}>
-                            <div className="flex items-center gap-2 text-xs" style={{ color: colors.accent }}>
-                              <span>0{idx + 1}.</span>
-                              <span aria-hidden="true">·</span>
-                              <span>{item.category}</span>
-                            </div>
-                            <h3
-                              className="tiraz-heading text-2xl font-bold"
-                              style={{ fontFamily: `'${activeHeadingFont}', sans-serif` }}
-                            >
-                              {item.title}
-                            </h3>
-                            <p className="text-sm" style={{ color: colors.mutedText }}>
-                              {item.priceOrMeta}
-                            </p>
-                          </div>
-                        </article>
-                      );
-                    }
+                            {feat.title}
+                          </h3>
+                          <p className="text-sm leading-relaxed" style={{ color: colors.mutedText }}>
+                            {feat.description}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </section>
+              );
+            }
 
-                    if (isBento) {
-                      return (
-                        <article
-                          key={item.id}
-                          className="rouh-gallery-card group relative overflow-hidden border"
-                          style={{
-                            backgroundColor: colors.surface,
-                            borderColor: colors.border,
-                            borderRadius: cardCorner,
-                          }}
-                        >
-                          <img
-                            src={item.imageUrl}
-                            alt={item.title}
-                            referrerPolicy="no-referrer"
-                            className="h-full min-h-[240px] w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                          />
-                          <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent" />
-                          <div className="absolute inset-x-0 bottom-0 p-5 text-white">
-                            <div className="mb-1 flex items-center gap-2 text-xs text-white/75">
-                              <span>{item.category}</span>
-                              <span aria-hidden="true">·</span>
-                              <span>{item.priceOrMeta}</span>
-                            </div>
-                            <h3
-                              className="tiraz-heading text-lg font-bold"
-                              style={{ fontFamily: `'${activeHeadingFont}', sans-serif` }}
-                            >
-                              {item.title}
-                            </h3>
-                          </div>
-                        </article>
-                      );
-                    }
-
-                    const masonryAspect = isMasonry
-                      ? idx % 3 === 0
-                        ? 'aspect-[3/4]'
-                        : idx % 3 === 1
-                        ? 'aspect-[4/3]'
-                        : 'aspect-square'
-                      : 'aspect-[4/3]';
-
-                    return (
-                      <article
-                        key={item.id}
-                        className="rouh-gallery-card group overflow-hidden border"
+            if (sectionKey === 'gallery') {
+              const publishedExtraMedia = (config.extraMedia || []).filter((m) => m.published && m.url.trim());
+              if (!visibility.gallerySection || (config.gallery.length === 0 && publishedExtraMedia.length === 0)) {
+                return null;
+              }
+              return (
+                <section
+                  key="gallery"
+                  id="gallery"
+                  className="border-b py-16 lg:py-20"
+                  style={{ borderColor: colors.border }}
+                >
+                  <div className="mx-auto max-w-[1200px] px-6">
+                    <h2
+                      className="tiraz-heading mb-6 font-bold"
+                      style={{ fontFamily: `'${activeHeadingFont}', sans-serif`, fontSize: sectionHeadingSize }}
+                    >
+                      {config.galleryTitle}
+                    </h2>
+                    {visibility.artistStory && (config.artistStoryTitle || config.artistStoryText) && (
+                      <div
+                        data-rouh-artist-story
+                        className="mb-10 border p-6 lg:p-7"
                         style={{
                           backgroundColor: colors.surface,
                           borderColor: colors.border,
                           borderRadius: cardCorner,
                         }}
                       >
-                        <div className={`${masonryAspect} overflow-hidden bg-stone-900/10`}>
-                          <img
-                            src={item.imageUrl}
-                            alt={item.title}
-                            referrerPolicy="no-referrer"
-                            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                          />
-                        </div>
-                        <div className="p-5">
-                          <div className="mb-1.5 flex items-center gap-2 text-xs" style={{ color: colors.mutedText }}>
-                            <span>{item.category}</span>
-                            <span aria-hidden="true">·</span>
-                            <span>{item.priceOrMeta}</span>
-                          </div>
-                          <h3
-                            className="tiraz-heading text-base font-bold"
-                            style={{ fontFamily: `'${activeHeadingFont}', sans-serif` }}
-                          >
-                            {item.title}
-                          </h3>
-                        </div>
-                      </article>
-                    );
-                  })}
-                </div>
-              </div>
-            </section>
-          )}
-
-          {/* PRICING SECTION */}
-          {visibility.pricingSection && config.pricing.length > 0 && (
-            <section
-              id="pricing"
-              className="border-b py-16 lg:py-20"
-              style={{ borderColor: colors.border }}
-            >
-              <div className="mx-auto max-w-[1200px] px-6">
-                <h2
-                  className="tiraz-heading mb-10 text-2xl font-bold lg:text-3xl"
-                  style={{ fontFamily: `'${activeHeadingFont}', sans-serif` }}
-                >
-                  {config.pricingTitle}
-                </h2>
-                <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-                  {config.pricing.map((plan) => (
-                    <div
-                      key={plan.id}
-                      className="flex flex-col justify-between border p-6"
-                      style={{
-                        backgroundColor: colors.surface,
-                        borderColor: plan.highlighted ? colors.accent : colors.border,
-                        borderRadius: cardCorner,
-                      }}
-                    >
-                      <div>
-                        <div className="text-xs font-medium" style={{ color: colors.mutedText }}>
-                          {plan.audience}
-                        </div>
+                        <p
+                          className="mb-2 text-xs font-bold tracking-wide"
+                          style={{ color: colors.accent }}
+                        >
+                          {config.language === 'ar' ? 'قصة الاستوديو' : 'ATELIER STORY'}
+                        </p>
                         <h3
-                          className="tiraz-heading mt-1.5 text-xl font-bold"
+                          className="tiraz-heading mb-2 text-xl font-bold lg:text-2xl"
                           style={{ fontFamily: `'${activeHeadingFont}', sans-serif` }}
                         >
-                          {plan.name}
+                          {config.artistStoryTitle}
                         </h3>
-                        <div className="mt-4 flex items-baseline gap-2">
-                          <span className="text-3xl font-extrabold tabular-nums">{plan.price}</span>
-                          <span className="text-xs" style={{ color: colors.mutedText }}>
-                            / {plan.cadence}
-                          </span>
-                        </div>
-                        <ul className="mt-6 space-y-2.5 border-t pt-5 text-sm" style={{ borderColor: colors.border }}>
-                          {plan.features.map((f, i) => (
-                            <li key={i} className="flex items-start gap-2.5">
-                              <Check className="mt-0.5 h-4 w-4 shrink-0" style={{ color: colors.accent }} />
-                              <span style={{ color: colors.mutedText }}>{f}</span>
-                            </li>
-                          ))}
-                        </ul>
+                        <p
+                          className="max-w-3xl text-sm leading-relaxed lg:text-base"
+                          style={{ color: colors.mutedText }}
+                        >
+                          {config.artistStoryText}
+                        </p>
                       </div>
+                    )}
+                    <div className="rouh-gallery-container">
+                      {config.gallery.map((item, idx) => {
+                        const isEditorial = config.storeLayout === 'editorial';
+                        const isMasonry = config.storeLayout === 'masonry';
+                        const isBento = config.storeLayout === 'bento';
 
-                      <a
-                        href="#hero"
-                        className="mt-7 block w-full py-2.5 text-center text-sm font-semibold transition-opacity hover:opacity-90"
-                        style={{
-                          backgroundColor: plan.highlighted ? colors.accent : 'transparent',
-                          color: plan.highlighted ? colors.accentText : colors.text,
-                          border: plan.highlighted ? 'none' : `1px solid ${colors.border}`,
-                          borderRadius: isSwiss ? '0px' : '10px',
-                        }}
-                      >
-                        {plan.ctaLabel}
-                      </a>
+                        if (isEditorial) {
+                          const reverse = idx % 2 === 1;
+                          return (
+                            <article
+                              key={item.id}
+                              className="rouh-gallery-card grid grid-cols-1 items-center gap-8 overflow-hidden border p-5 md:grid-cols-12"
+                              style={{
+                                backgroundColor: colors.surface,
+                                borderColor: colors.border,
+                                borderRadius: cardCorner,
+                              }}
+                            >
+                              <div
+                                className={`aspect-[16/10] overflow-hidden md:col-span-7 ${
+                                  reverse ? 'md:order-2' : ''
+                                }`}
+                                style={{ borderRadius: isSwiss ? '0px' : `${Math.max(4, (config.cardRadius ?? 14) - 4)}px` }}
+                              >
+                                <img
+                                  src={item.imageUrl}
+                                  alt={item.title}
+                                  referrerPolicy="no-referrer"
+                                  className="h-full w-full object-cover transition-transform duration-500 hover:scale-105"
+                                />
+                              </div>
+                              <div className={`space-y-3 md:col-span-5 ${reverse ? 'md:order-1' : ''}`}>
+                                <div className="flex items-center gap-2 text-xs" style={{ color: colors.accent }}>
+                                  <span>0{idx + 1}.</span>
+                                  <span aria-hidden="true">·</span>
+                                  <span>{item.category}</span>
+                                </div>
+                                <h3
+                                  className="tiraz-heading text-2xl font-bold"
+                                  style={{ fontFamily: `'${activeHeadingFont}', sans-serif` }}
+                                >
+                                  {item.title}
+                                </h3>
+                                <p className="text-sm" style={{ color: colors.mutedText }}>
+                                  {item.priceOrMeta}
+                                </p>
+                              </div>
+                            </article>
+                          );
+                        }
+
+                        if (isBento) {
+                          return (
+                            <article
+                              key={item.id}
+                              className="rouh-gallery-card group relative overflow-hidden border"
+                              style={{
+                                backgroundColor: colors.surface,
+                                borderColor: colors.border,
+                                borderRadius: cardCorner,
+                              }}
+                            >
+                              <img
+                                src={item.imageUrl}
+                                alt={item.title}
+                                referrerPolicy="no-referrer"
+                                className="h-full min-h-[240px] w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                              />
+                              <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent" />
+                              <div className="absolute inset-x-0 bottom-0 p-5 text-white">
+                                <div className="mb-1 flex items-center gap-2 text-xs text-white/75">
+                                  <span>{item.category}</span>
+                                  <span aria-hidden="true">·</span>
+                                  <span>{item.priceOrMeta}</span>
+                                </div>
+                                <h3
+                                  className="tiraz-heading text-lg font-bold"
+                                  style={{ fontFamily: `'${activeHeadingFont}', sans-serif` }}
+                                >
+                                  {item.title}
+                                </h3>
+                              </div>
+                            </article>
+                          );
+                        }
+
+                        const masonryAspect = isMasonry
+                          ? idx % 3 === 0
+                            ? 'aspect-[3/4]'
+                            : idx % 3 === 1
+                            ? 'aspect-[4/3]'
+                            : 'aspect-square'
+                          : 'aspect-[4/3]';
+
+                        return (
+                          <article
+                            key={item.id}
+                            className="rouh-gallery-card group overflow-hidden border"
+                            style={{
+                              backgroundColor: colors.surface,
+                              borderColor: colors.border,
+                              borderRadius: cardCorner,
+                            }}
+                          >
+                            <div className={`${masonryAspect} overflow-hidden bg-stone-900/10`}>
+                              <img
+                                src={item.imageUrl}
+                                alt={item.title}
+                                referrerPolicy="no-referrer"
+                                className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                              />
+                            </div>
+                            <div className="p-5">
+                              <div className="mb-1.5 flex items-center gap-2 text-xs" style={{ color: colors.mutedText }}>
+                                <span>{item.category}</span>
+                                <span aria-hidden="true">·</span>
+                                <span>{item.priceOrMeta}</span>
+                              </div>
+                              <h3
+                                className="tiraz-heading text-base font-bold"
+                                style={{ fontFamily: `'${activeHeadingFont}', sans-serif` }}
+                              >
+                                {item.title}
+                              </h3>
+                            </div>
+                          </article>
+                        );
+                      })}
                     </div>
-                  ))}
-                </div>
-              </div>
-            </section>
-          )}
 
-          {/* TESTIMONIALS SECTION */}
-          {visibility.testimonialsSection && config.testimonials.length > 0 && (
-            <section
-              id="testimonials"
-              className="border-b py-16 lg:py-20"
-              style={{ borderColor: colors.border }}
-            >
-              <div className="mx-auto max-w-[1200px] px-6">
-                <h2
-                  className="tiraz-heading mb-10 text-2xl font-bold lg:text-3xl"
-                  style={{ fontFamily: `'${activeHeadingFont}', sans-serif` }}
+                    {/* Extra Media Links (Direct Images & Inline Videos) */}
+                    {publishedExtraMedia.length > 0 && (
+                      <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2">
+                        {publishedExtraMedia.map((media) => (
+                          <div
+                            key={media.id}
+                            className="overflow-hidden border p-4"
+                            style={{
+                              backgroundColor: colors.surface,
+                              borderColor: colors.border,
+                              borderRadius: cardCorner,
+                            }}
+                          >
+                            <h4
+                              className="tiraz-heading mb-3 text-base font-bold"
+                              style={{ fontFamily: `'${activeHeadingFont}', sans-serif` }}
+                            >
+                              {media.title}
+                            </h4>
+                            {media.type === 'video' ? (
+                              <SmartVideoPlayer
+                                video={{
+                                  enabled: true,
+                                  sectionTitle: media.title,
+                                  sectionSubtitle: '',
+                                  rawUrl: media.url,
+                                  posterUrl: heroMedia.imageUrl,
+                                  aspectOverride: 'auto',
+                                  triggerMode: 'click',
+                                  hidePlatformChrome: true,
+                                }}
+                                colors={colors}
+                                compact={compactPreview}
+                              />
+                            ) : (
+                              <div
+                                className="aspect-[16/10] overflow-hidden"
+                                style={{ borderRadius: cardCorner }}
+                              >
+                                <img
+                                  src={media.url}
+                                  alt={media.title}
+                                  referrerPolicy="no-referrer"
+                                  className="h-full w-full object-cover"
+                                />
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </section>
+              );
+            }
+
+            if (sectionKey === 'downloads') {
+              const publishedPdfs = (config.downloads || []).filter((d) => d.published);
+              if (!visibility.downloadsSection || publishedPdfs.length === 0) return null;
+              return (
+                <section
+                  key="downloads"
+                  id="downloads"
+                  className="border-b py-16 lg:py-20"
+                  style={{ borderColor: colors.border }}
                 >
-                  {config.testimonialsTitle}
-                </h2>
-                <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-                  {config.testimonials.map((t) => (
-                    <blockquote
-                      key={t.id}
-                      className="flex flex-col justify-between border p-6"
-                      style={{
-                        backgroundColor: colors.surface,
-                        borderColor: colors.border,
-                        borderRadius: cardCorner,
-                      }}
+                  <div className="mx-auto max-w-[1200px] px-6">
+                    <h2
+                      className="tiraz-heading mb-8 font-bold"
+                      style={{ fontFamily: `'${activeHeadingFont}', sans-serif`, fontSize: sectionHeadingSize }}
                     >
-                      <p className="text-base leading-relaxed" style={{ color: colors.text }}>
-                        «{t.quote}»
-                      </p>
-                      <footer className="mt-5 border-t pt-4 text-xs" style={{ borderColor: colors.border }}>
-                        <span className="font-bold" style={{ color: colors.text }}>
-                          {t.author}
-                        </span>
-                        <span className="mx-2" style={{ color: colors.mutedText }}>
-                          ·
-                        </span>
-                        <span style={{ color: colors.mutedText }}>
-                          {t.role} — {t.organization}
-                        </span>
-                      </footer>
-                    </blockquote>
-                  ))}
-                </div>
-              </div>
-            </section>
-          )}
+                      {config.downloadsTitle}
+                    </h2>
+                    <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+                      {publishedPdfs.map((doc) => (
+                        <div
+                          key={doc.id}
+                          className="flex flex-col justify-between gap-4 border p-6 sm:flex-row sm:items-center"
+                          style={{
+                            backgroundColor: colors.surface,
+                            borderColor: colors.border,
+                            borderRadius: cardCorner,
+                          }}
+                        >
+                          <div className="flex items-start gap-3.5">
+                            <div
+                              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl"
+                              style={{ backgroundColor: colors.accent, color: colors.accentText }}
+                            >
+                              <FileText className="h-5 w-5" />
+                            </div>
+                            <div>
+                              <h3
+                                className="tiraz-heading text-base font-bold"
+                                style={{ fontFamily: `'${activeHeadingFont}', sans-serif` }}
+                              >
+                                {doc.title}
+                              </h3>
+                              <p className="mt-1 text-xs leading-relaxed" style={{ color: colors.mutedText }}>
+                                {doc.description}
+                              </p>
+                              <span
+                                className="mt-2 inline-block font-mono text-[11px] font-semibold"
+                                style={{ color: colors.accent }}
+                              >
+                                {doc.fileSize || 'PDF'}
+                              </span>
+                            </div>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => triggerPdfDownload(doc)}
+                            className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 px-4 py-2.5 text-xs font-bold transition-transform hover:scale-[1.02]"
+                            style={{
+                              backgroundColor: colors.accent,
+                              color: colors.accentText,
+                              borderRadius: isSwiss ? '0px' : '10px',
+                            }}
+                          >
+                            <Download className="h-4 w-4" />
+                            <span>{config.language === 'ar' ? 'تحميل PDF' : 'Download PDF'}</span>
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </section>
+              );
+            }
+
+            if (sectionKey === 'pricing') {
+              if (!visibility.pricingSection || config.pricing.length === 0) return null;
+              return (
+                <section
+                  key="pricing"
+                  id="pricing"
+                  className="border-b py-16 lg:py-20"
+                  style={{ borderColor: colors.border }}
+                >
+                  <div className="mx-auto max-w-[1200px] px-6">
+                    <h2
+                      className="tiraz-heading mb-10 font-bold"
+                      style={{ fontFamily: `'${activeHeadingFont}', sans-serif`, fontSize: sectionHeadingSize }}
+                    >
+                      {config.pricingTitle}
+                    </h2>
+                    <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+                      {config.pricing.map((plan) => (
+                        <div
+                          key={plan.id}
+                          className="flex flex-col justify-between border p-6"
+                          style={{
+                            backgroundColor: colors.surface,
+                            borderColor: plan.highlighted ? colors.accent : colors.border,
+                            borderRadius: cardCorner,
+                          }}
+                        >
+                          <div>
+                            <div className="text-xs font-medium" style={{ color: colors.mutedText }}>
+                              {plan.audience}
+                            </div>
+                            <h3
+                              className="tiraz-heading mt-1.5 text-xl font-bold"
+                              style={{ fontFamily: `'${activeHeadingFont}', sans-serif` }}
+                            >
+                              {plan.name}
+                            </h3>
+                            <div className="mt-4 flex items-baseline gap-2">
+                              <span className="text-3xl font-extrabold tabular-nums">{plan.price}</span>
+                              <span className="text-xs" style={{ color: colors.mutedText }}>
+                                / {plan.cadence}
+                              </span>
+                            </div>
+                            <ul className="mt-6 space-y-2.5 border-t pt-5 text-sm" style={{ borderColor: colors.border }}>
+                              {plan.features.map((f, i) => (
+                                <li key={i} className="flex items-start gap-2.5">
+                                  <Check className="mt-0.5 h-4 w-4 shrink-0" style={{ color: colors.accent }} />
+                                  <span style={{ color: colors.mutedText }}>{f}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+
+                          <a
+                            href="#hero"
+                            className="mt-7 block w-full py-2.5 text-center text-sm font-semibold transition-opacity hover:opacity-90"
+                            style={{
+                              backgroundColor: plan.highlighted ? colors.accent : 'transparent',
+                              color: plan.highlighted ? colors.accentText : colors.text,
+                              border: plan.highlighted ? 'none' : `1px solid ${colors.border}`,
+                              borderRadius: isSwiss ? '0px' : '10px',
+                            }}
+                          >
+                            {plan.ctaLabel}
+                          </a>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </section>
+              );
+            }
+
+            if (sectionKey === 'testimonials') {
+              if (!visibility.testimonialsSection || config.testimonials.length === 0) return null;
+              return (
+                <section
+                  key="testimonials"
+                  id="testimonials"
+                  className="border-b py-16 lg:py-20"
+                  style={{ borderColor: colors.border }}
+                >
+                  <div className="mx-auto max-w-[1200px] px-6">
+                    <h2
+                      className="tiraz-heading mb-10 font-bold"
+                      style={{ fontFamily: `'${activeHeadingFont}', sans-serif`, fontSize: sectionHeadingSize }}
+                    >
+                      {config.testimonialsTitle}
+                    </h2>
+                    <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+                      {config.testimonials.map((t) => (
+                        <blockquote
+                          key={t.id}
+                          className="flex flex-col justify-between border p-6"
+                          style={{
+                            backgroundColor: colors.surface,
+                            borderColor: colors.border,
+                            borderRadius: cardCorner,
+                          }}
+                        >
+                          <p className="text-base leading-relaxed" style={{ color: colors.text }}>
+                            «{t.quote}»
+                          </p>
+                          <footer className="mt-5 border-t pt-4 text-xs" style={{ borderColor: colors.border }}>
+                            <span className="font-bold" style={{ color: colors.text }}>
+                              {t.author}
+                            </span>
+                            <span className="mx-2" style={{ color: colors.mutedText }}>
+                              ·
+                            </span>
+                            <span style={{ color: colors.mutedText }}>
+                              {t.role} — {t.organization}
+                            </span>
+                          </footer>
+                        </blockquote>
+                      ))}
+                    </div>
+                  </div>
+                </section>
+              );
+            }
+
+            return null;
+          })}
 
           {/* FOOTER */}
           {visibility.footer && (
@@ -1176,6 +1392,41 @@ export const LandingRenderer: React.FC<LandingRendererProps> = ({
                 )}
               </div>
             </footer>
+          )}
+
+          {visibility.offersSection && (
+            <>
+              <PromoOfferEngine
+                mode={config.offerDisplayMode || 'inline-section'}
+                motion={config.offerMotion || 'slide-rtl'}
+                autoPlay={config.offerAutoPlay ?? true}
+                intervalSec={config.offerIntervalSec ?? 5}
+                sectionTitle={config.offersSectionTitle}
+                offers={config.offers || []}
+                colors={colors}
+                language={config.language}
+                headingFont={activeHeadingFont}
+                cardCorner={cardCorner}
+                whatsappNumber={config.whatsappNumber}
+                insidePreviewFrame={insidePreviewFrame}
+                renderSlot="bottom"
+              />
+              <PromoOfferEngine
+                mode={config.offerDisplayMode || 'inline-section'}
+                motion={config.offerMotion || 'slide-rtl'}
+                autoPlay={config.offerAutoPlay ?? true}
+                intervalSec={config.offerIntervalSec ?? 5}
+                sectionTitle={config.offersSectionTitle}
+                offers={config.offers || []}
+                colors={colors}
+                language={config.language}
+                headingFont={activeHeadingFont}
+                cardCorner={cardCorner}
+                whatsappNumber={config.whatsappNumber}
+                insidePreviewFrame={insidePreviewFrame}
+                renderSlot="modal"
+              />
+            </>
           )}
 
           {(config.socialDisplayStyle === 'floating-drawer' ||

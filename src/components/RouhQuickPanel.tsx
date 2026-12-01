@@ -29,6 +29,7 @@ import {
   switchConfigLanguage,
 } from '../data/themes';
 import {
+  OfferDisplayMode,
   PageConfig,
   StoreLayoutMode,
   TypographyPersona,
@@ -180,6 +181,10 @@ export const RouhQuickPanel: React.FC<RouhQuickPanelProps> = ({
       fineTuning: {
         cardRadiusPx: config.cardRadius ?? 14,
         gridGapPx: config.gridGap ?? 24,
+        headingScalePct: config.headingScale ?? 100,
+        bodyScalePct: config.bodyScale ?? 100,
+        offerDisplayMode: config.offerDisplayMode,
+        sectionOrder: config.sectionOrder,
         showArtistStoryAboveProducts: config.visibility.artistStory,
       },
       colors: config.colors,
@@ -271,7 +276,7 @@ export const RouhQuickPanel: React.FC<RouhQuickPanelProps> = ({
       <aside
         dir={uiLang === 'ar' ? 'rtl' : 'ltr'}
         aria-label={isAr ? 'استوديو روح التحكم' : 'Rouh Control Studio'}
-        className={`rouh-studio-drawer fixed inset-y-3 left-3 z-[60] flex w-[380px] max-w-[calc(100vw-1.5rem)] flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white text-stone-900 shadow-2xl transition-all duration-300 ease-out dark:border-stone-800 dark:bg-stone-950 dark:text-stone-100 ${
+        className={`rouh-studio-drawer overscroll-contain touch-pan-y fixed inset-y-3 left-3 z-[60] flex w-[380px] max-w-[calc(100vw-1.5rem)] flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white text-stone-900 shadow-2xl transition-all duration-300 ease-out dark:border-stone-800 dark:bg-stone-950 dark:text-stone-100 ${
           open ? 'translate-x-0 opacity-100' : '-translate-x-[420px] opacity-0 pointer-events-none'
         }`}
       >
@@ -690,6 +695,92 @@ export const RouhQuickPanel: React.FC<RouhQuickPanelProps> = ({
                 <div className="flex justify-between text-[10px] text-stone-500 dark:text-stone-400">
                   <span>{isAr ? '8px متقارب' : '8px Compact'}</span>
                   <span>{isAr ? '40px واسع' : '40px Airy'}</span>
+                </div>
+              </div>
+
+              {/* Slider 3 & 4: Fluid Heading & Body Font Scales */}
+              <div className="space-y-3 rounded-xl border border-stone-200 bg-stone-50/70 p-3.5 dark:border-stone-800 dark:bg-stone-900/60">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-stone-900 dark:text-stone-100">
+                    {isAr ? 'حجم الخط المتجاوب مع الشاشات' : 'Fluid Typography Scale'}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onChange((prev) => ({ ...prev, headingScale: 100, bodyScale: 100 }))
+                    }
+                    className="cursor-pointer text-[10px] font-semibold text-stone-500 underline hover:text-stone-900 dark:text-stone-400"
+                  >
+                    100%
+                  </button>
+                </div>
+
+                <div>
+                  <div className="flex justify-between text-[11px] font-semibold text-stone-700 dark:text-stone-300">
+                    <span>{isAr ? 'العناوين' : 'Headings'}</span>
+                    <span className="tabular-nums">{config.headingScale ?? 100}%</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={80}
+                    max={140}
+                    step={5}
+                    value={config.headingScale ?? 100}
+                    onChange={(e) =>
+                      onChange((prev) => ({ ...prev, headingScale: Number(e.target.value) }))
+                    }
+                    className="mt-1 w-full cursor-pointer accent-stone-900 dark:accent-stone-100"
+                  />
+                </div>
+
+                <div>
+                  <div className="flex justify-between text-[11px] font-semibold text-stone-700 dark:text-stone-300">
+                    <span>{isAr ? 'النصوص والفقرات' : 'Body Text'}</span>
+                    <span className="tabular-nums">{config.bodyScale ?? 100}%</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={85}
+                    max={125}
+                    step={5}
+                    value={config.bodyScale ?? 100}
+                    onChange={(e) =>
+                      onChange((prev) => ({ ...prev, bodyScale: Number(e.target.value) }))
+                    }
+                    className="mt-1 w-full cursor-pointer accent-stone-900 dark:accent-stone-100"
+                  />
+                </div>
+              </div>
+
+              {/* Quick Promo Offer Placement */}
+              <div className="space-y-2 rounded-xl border border-stone-200 bg-stone-50/70 p-3.5 dark:border-stone-800 dark:bg-stone-900/60">
+                <span className="block text-xs font-bold text-stone-900 dark:text-stone-100">
+                  {isAr ? 'موضع العروض الترويجية التفاعلية' : 'Promo Offers Placement'}
+                </span>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {(
+                    [
+                      { id: 'inline-section', label: isAr ? 'داخل الصفحة' : 'Inline' },
+                      { id: 'popup-onload', label: isAr ? 'نافذة عند الفتح' : 'Popup' },
+                      { id: 'top-carousel', label: isAr ? 'شريط علوي' : 'Top Bar' },
+                      { id: 'bottom-carousel', label: isAr ? 'شريط سفلي' : 'Bottom Bar' },
+                    ] as { id: OfferDisplayMode; label: string }[]
+                  ).map((mode) => (
+                    <button
+                      key={mode.id}
+                      type="button"
+                      onClick={() =>
+                        onChange((prev) => ({ ...prev, offerDisplayMode: mode.id }))
+                      }
+                      className={`cursor-pointer rounded-lg border px-2 py-1.5 text-[11px] font-semibold transition-colors ${
+                        config.offerDisplayMode === mode.id
+                          ? 'border-stone-900 bg-stone-900 text-white dark:border-stone-100 dark:bg-stone-100 dark:text-stone-950'
+                          : 'border-stone-200 bg-white text-stone-700 hover:bg-stone-100 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-300'
+                      }`}
+                    >
+                      {mode.label}
+                    </button>
+                  ))}
                 </div>
               </div>
 

@@ -1,6 +1,7 @@
 import {
   PageColors,
   PageConfig,
+  PageSectionKey,
   SidebarVisualStyle,
   StoreLayoutMode,
   ThemePreset,
@@ -8,6 +9,16 @@ import {
   TypographyPersona,
 } from '../types/studio';
 import { TYPOGRAPHY_PERSONAS } from './i18n';
+
+export const DEFAULT_SECTION_ORDER: PageSectionKey[] = [
+  'offers',
+  'video',
+  'features',
+  'gallery',
+  'downloads',
+  'pricing',
+  'testimonials',
+];
 
 export const GENERATED_IMAGES = {
   craftAtelier: '/src/assets/images/hero_craft_atelier_1796094815441.jpg',
@@ -409,6 +420,51 @@ export function switchConfigLanguage(config: PageConfig, lang: 'ar' | 'en'): Pag
         sectionTitle: 'Inside the Studio Process',
         sectionSubtitle: 'Adaptive inline player supporting 16:9 cinema and 9:16 vertical stories with zero external redirects.',
       },
+      offersSectionTitle: 'Live Offers & Member Rewards',
+      offers: [
+        {
+          id: 'off1',
+          badge: 'LIMITED LAUNCH · SAVE 25%',
+          headline: 'Join Today & Claim 25% Off + Free Cairo Courier',
+          description:
+            'Unlock instant member pricing on our first numbered studio drop plus priority craft customization.',
+          rewardHighlight: 'Instant 25% Reward',
+          ctaLabel: 'Join Now & Claim Offer',
+          ctaActionType: 'modal',
+          ctaHref: '#pricing',
+          couponCode: 'TIRAZ25',
+          imageUrl: GENERATED_IMAGES.craftAtelier,
+          published: true,
+        },
+        {
+          id: 'off2',
+          badge: 'ARTISAN COLLECTIVE',
+          headline: 'Buy 2 Handcrafted Pieces & Get a Signed Art Print Free',
+          description:
+            'Curated workshop bundle valid across metalwork, stoneware ceramics, and bronze editions.',
+          rewardHighlight: 'Free Collector Print',
+          ctaLabel: 'Unlock Bundle Reward',
+          ctaActionType: 'modal',
+          ctaHref: '#gallery',
+          couponCode: 'CRAFTFREE',
+          imageUrl: GENERATED_IMAGES.editorialSpotlight,
+          published: true,
+        },
+        {
+          id: 'off3',
+          badge: 'VIP CONSULTATION',
+          headline: 'Book a Custom Piece & Earn 250 EGP Store Credit',
+          description:
+            'Reserve a bespoke commission directly with our atelier directors via instant WhatsApp.',
+          rewardHighlight: '+250 EGP Credit',
+          ctaLabel: 'Claim VIP Credit',
+          ctaActionType: 'whatsapp',
+          ctaHref: '#pricing',
+          couponCode: 'VIP250',
+          imageUrl: GENERATED_IMAGES.productLaunch,
+          published: true,
+        },
+      ],
       featuresTitle: 'Core Experience Pillars',
       features: [
         {
@@ -445,6 +501,25 @@ export function switchConfigLanguage(config: PageConfig, lang: 'ar' | 'en'): Pag
       artistStoryText:
         'Born in Cairo’s historic artisan quarters, every piece in this studio is shaped by hand in small numbered batches—blending ancestral material memory with quiet contemporary geometry.',
       galleryTitle: 'Selected Exhibition Works',
+      downloadsTitle: 'Downloadable Catalogs & Specs (PDF)',
+      downloads: [
+        {
+          id: 'dl1',
+          title: '2026 Artisan Exhibition Catalog (PDF)',
+          description: 'Full high-resolution lookbook with material notes, dimensions, and care guide.',
+          fileUrl: 'sample://catalog-2026.pdf',
+          fileSize: '2.4 MB · PDF',
+          published: true,
+        },
+        {
+          id: 'dl2',
+          title: 'Trade & Wholesale Price Sheet (PDF)',
+          description: 'Updated tier pricing, turnaround times, and custom commission order terms.',
+          fileUrl: 'sample://price-sheet.pdf',
+          fileSize: '1.1 MB · PDF',
+          published: true,
+        },
+      ],
       gallery: [
         {
           id: 'g1',
@@ -590,6 +665,51 @@ export function switchConfigLanguage(config: PageConfig, lang: 'ar' | 'en'): Pag
       sectionTitle: 'جولة مرئية داخل الاستوديو',
       sectionSubtitle: 'شاهد تفاصيل التصنيع والحركة داخل الصفحة مباشرة دون مغادرة المتصفح.',
     },
+    offersSectionTitle: 'العروض الحصرية ومكافآت الانضمام',
+    offers: [
+      {
+        id: 'off1',
+        badge: 'عرض الإطلاق · وفر ٢٥٪',
+        headline: 'انضم الآن واكسب خصم ٢٥٪ + شحن مجاني لأول طلب',
+        description:
+          'احصل فوراً على خصم الأعضاء الحصري عند الحجز في الدفعة الأولى مع أولوية التخصيص اليدوي.',
+        rewardHighlight: 'اكسب ٢٥٪ فوراً',
+        ctaLabel: 'انضم الآن واحصل على العرض',
+        ctaActionType: 'modal',
+        ctaHref: '#pricing',
+        couponCode: 'TIRAZ25',
+        imageUrl: GENERATED_IMAGES.craftAtelier,
+        published: true,
+      },
+      {
+        id: 'off2',
+        badge: 'باقة المقتنين',
+        headline: 'اطلب قطعتين واحصل على لوحة فنية موقعة هدية مجاناً',
+        description:
+          'عرض ساري على جميع المشغولات النحاسية وخزف الفسطاط والإصدارات البرونزية المحدودة.',
+        rewardHighlight: 'هدية موقعة مجاناً',
+        ctaLabel: 'فعّل مكافأة الباقة',
+        ctaActionType: 'modal',
+        ctaHref: '#gallery',
+        couponCode: 'CRAFTFREE',
+        imageUrl: GENERATED_IMAGES.editorialSpotlight,
+        published: true,
+      },
+      {
+        id: 'off3',
+        badge: 'حجز خاص عبر واتساب',
+        headline: 'احجز تصميماً مخصصاً واكسب رصيد ٢٥٠ ج.م في محفظتك',
+        description:
+          'تواصل مباشرة مع فريق الاستوديو لتنفيذ قطعة خاصة باسمك مع رصيد هدية فوري.',
+        rewardHighlight: 'مكافأة ٢٥٠ ج.م',
+        ctaLabel: 'احجز واكسب الرصيد',
+        ctaActionType: 'whatsapp',
+        ctaHref: '#pricing',
+        couponCode: 'VIP250',
+        imageUrl: GENERATED_IMAGES.productLaunch,
+        published: true,
+      },
+    ],
     featuresTitle: 'مرتكزات التجربة البصرية',
     features: [
       {
@@ -626,6 +746,25 @@ export function switchConfigLanguage(config: PageConfig, lang: 'ar' | 'en'): Pag
     artistStoryText:
       'من قلب الورش المصرية الأصيلة، تولد كل قطعة في هذا المعرض بإصدارات محدودة وموقعة يدوياً، لتجمع بين دفء الخامة الطبيعية ودقة التصميم المعاصر.',
     galleryTitle: 'مختارات العرض الحصري',
+    downloadsTitle: 'ملفات الكتالوج والمواصفات للتحميل (PDF)',
+    downloads: [
+      {
+        id: 'dl1',
+        title: 'كتالوج المجموعة الحرفية ٢٠٢٦ (PDF)',
+        description: 'دليل شامل للقطع المعروضة بالمقاسات والخامات وطرق العناية والأسعار.',
+        fileUrl: 'sample://catalog-2026.pdf',
+        fileSize: '2.4 MB · PDF',
+        published: true,
+      },
+      {
+        id: 'dl2',
+        title: 'قائمة الأسعار وطلبات الجملة (PDF)',
+        description: 'تفاصيل باقات الاستوديو وفترات التنفيذ والشحن للمعارض والشركات.',
+        fileUrl: 'sample://price-sheet.pdf',
+        fileSize: '1.1 MB · PDF',
+        published: true,
+      },
+    ],
     gallery: [
       {
         id: 'g1',
@@ -751,6 +890,9 @@ function createBaseConfig(overrides: Partial<PageConfig>): PageConfig {
     arBodyFont: fonts.arBody,
     enHeadingFont: fonts.enHeading,
     enBodyFont: fonts.enBody,
+    headingScale: 100,
+    bodyScale: 100,
+    sectionOrder: [...DEFAULT_SECTION_ORDER],
     brandName: 'دار طراز للحرف والتصميم',
     showBrandText: true,
     logoUrl: '',
@@ -810,6 +952,55 @@ function createBaseConfig(overrides: Partial<PageConfig>): PageConfig {
       triggerMode: 'click',
       hidePlatformChrome: true,
     },
+    offerDisplayMode: 'inline-section',
+    offerMotion: 'slide-rtl',
+    offerAutoPlay: true,
+    offerIntervalSec: 5,
+    offersSectionTitle: 'العروض الحصرية ومكافآت الانضمام',
+    offers: [
+      {
+        id: 'off1',
+        badge: 'عرض الإطلاق · وفر ٢٥٪',
+        headline: 'انضم الآن واكسب خصم ٢٥٪ + شحن مجاني لأول طلب',
+        description:
+          'احصل فوراً على خصم الأعضاء الحصري عند الحجز في الدفعة الأولى مع أولوية التخصيص اليدوي.',
+        rewardHighlight: 'اكسب ٢٥٪ فوراً',
+        ctaLabel: 'انضم الآن واحصل على العرض',
+        ctaActionType: 'modal',
+        ctaHref: '#pricing',
+        couponCode: 'TIRAZ25',
+        imageUrl: GENERATED_IMAGES.craftAtelier,
+        published: true,
+      },
+      {
+        id: 'off2',
+        badge: 'باقة المقتنين',
+        headline: 'اطلب قطعتين واحصل على لوحة فنية موقعة هدية مجاناً',
+        description:
+          'عرض ساري على جميع المشغولات النحاسية وخزف الفسطاط والإصدارات البرونزية المحدودة.',
+        rewardHighlight: 'هدية موقعة مجاناً',
+        ctaLabel: 'فعّل مكافأة الباقة',
+        ctaActionType: 'modal',
+        ctaHref: '#gallery',
+        couponCode: 'CRAFTFREE',
+        imageUrl: GENERATED_IMAGES.editorialSpotlight,
+        published: true,
+      },
+      {
+        id: 'off3',
+        badge: 'حجز خاص عبر واتساب',
+        headline: 'احجز تصميماً مخصصاً واكسب رصيد ٢٥٠ ج.م في محفظتك',
+        description:
+          'تواصل مباشرة مع فريق الاستوديو لتنفيذ قطعة خاصة باسمك مع رصيد هدية فوري.',
+        rewardHighlight: 'مكافأة ٢٥٠ ج.م',
+        ctaLabel: 'احجز واكسب الرصيد',
+        ctaActionType: 'whatsapp',
+        ctaHref: '#pricing',
+        couponCode: 'VIP250',
+        imageUrl: GENERATED_IMAGES.productLaunch,
+        published: true,
+      },
+    ],
     featuresTitle: 'مرتكزات التجربة البصرية',
     features: [
       {
@@ -846,6 +1037,26 @@ function createBaseConfig(overrides: Partial<PageConfig>): PageConfig {
     artistStoryText:
       'من قلب الورش المصرية الأصيلة، تولد كل قطعة في هذا المعرض بإصدارات محدودة وموقعة يدوياً، لتجمع بين دفء الخامة الطبيعية ودقة التصميم المعاصر.',
     galleryTitle: 'مختارات العرض الحصري',
+    downloadsTitle: 'ملفات الكتالوج والمواصفات للتحميل (PDF)',
+    downloads: [
+      {
+        id: 'dl1',
+        title: 'كتالوج المجموعة الحرفية ٢٠٢٦ (PDF)',
+        description: 'دليل شامل للقطع المعروضة بالمقاسات والخامات وطرق العناية والأسعار.',
+        fileUrl: 'sample://catalog-2026.pdf',
+        fileSize: '2.4 MB · PDF',
+        published: true,
+      },
+      {
+        id: 'dl2',
+        title: 'قائمة الأسعار وطلبات الجملة (PDF)',
+        description: 'تفاصيل باقات الاستوديو وفترات التنفيذ والشحن للمعارض والشركات.',
+        fileUrl: 'sample://price-sheet.pdf',
+        fileSize: '1.1 MB · PDF',
+        published: true,
+      },
+    ],
+    extraMedia: [],
     gallery: [
       {
         id: 'g1',
@@ -954,9 +1165,11 @@ function createBaseConfig(overrides: Partial<PageConfig>): PageConfig {
       heroSecondaryCta: true,
       heroMetrics: true,
       videoSection: true,
+      offersSection: true,
       featuresSection: true,
       artistStory: true,
       gallerySection: true,
+      downloadsSection: true,
       pricingSection: true,
       testimonialsSection: true,
       sidebarSearch: true,

@@ -4,7 +4,10 @@ import {
   ArrowUp,
   Check,
   Eye,
+  FileDown,
   Film,
+  Gift,
+  GripVertical,
   Image as ImageIcon,
   Languages,
   Layout,
@@ -35,8 +38,11 @@ import {
 import { ColorLibrariesStudio } from './ColorLibrariesStudio';
 import {
   ImagePlacement,
+  OfferDisplayMode,
+  OfferMotionStyle,
   PageColors,
   PageConfig,
+  PageSectionKey,
   SidebarIconName,
   SidebarMode,
   SidebarVisualStyle,
@@ -52,7 +58,7 @@ import {
 import { parseSmartVideoUrl } from '../utils/videoParser';
 import { LandingRenderer } from './LandingRenderer';
 
-type StudioSection = 'brand' | 'media' | 'video' | 'colors' | 'sections' | 'social';
+type StudioSection = 'brand' | 'media' | 'video' | 'offers' | 'colors' | 'sections' | 'social';
 
 interface StudioEditorProps {
   config: PageConfig;
@@ -71,6 +77,32 @@ function moveItem<T>(arr: T[], index: number, delta: -1 | 1): T[] {
   return copy;
 }
 
+function reorderList<T>(arr: T[], fromIndex: number, toIndex: number): T[] {
+  if (
+    fromIndex === toIndex ||
+    fromIndex < 0 ||
+    toIndex < 0 ||
+    fromIndex >= arr.length ||
+    toIndex >= arr.length
+  ) {
+    return arr;
+  }
+  const copy = [...arr];
+  const [moved] = copy.splice(fromIndex, 1);
+  copy.splice(toIndex, 0, moved);
+  return copy;
+}
+
+const SECTION_VISIBILITY_MAP: Record<PageSectionKey, keyof PageConfig['visibility']> = {
+  offers: 'offersSection',
+  video: 'videoSection',
+  features: 'featuresSection',
+  gallery: 'gallerySection',
+  downloads: 'downloadsSection',
+  pricing: 'pricingSection',
+  testimonials: 'testimonialsSection',
+};
+
 export const StudioEditor: React.FC<StudioEditorProps> = ({
   config,
   uiLang,
@@ -82,6 +114,17 @@ export const StudioEditor: React.FC<StudioEditorProps> = ({
   const [activeSection, setActiveSection] = useState<StudioSection>('brand');
   const [viewport, setViewport] = useState<ViewportSize>('desktop');
   const [savedNotice, setSavedNotice] = useState(false);
+  const [dragState, setDragState] = useState<{ listKey: string; index: number } | null>(null);
+
+  const sectionLabels: Record<PageSectionKey, string> = {
+    offers: isAr ? 'العروض الترويجية التفاعلية' : 'Interactive Promo Offers',
+    video: isAr ? 'مشغّل الفيديو الذكي' : 'Smart Video Showcase',
+    features: isAr ? 'قسم المميزات والقدرات' : 'Features Grid',
+    gallery: isAr ? 'معرض الأعمال والمنتجات' : 'Gallery & Products',
+    downloads: isAr ? 'ملفات PDF القابلة للتحميل' : 'Downloadable PDF Files',
+    pricing: isAr ? 'باقات الأسعار والاشتراك' : 'Pricing Plans',
+    testimonials: isAr ? 'آراء العملاء والتوصيات' : 'Testimonials',
+  };
 
   const studioTabs: {
     id: StudioSection;
@@ -89,16 +132,44 @@ export const StudioEditor: React.FC<StudioEditorProps> = ({
     icon: React.ComponentType<{ className?: string }>;
   }[] = [
     { id: 'brand', label: isAr ? 'القوائم والهوية' : 'Nav & Brand', icon: Layout },
-    { id: 'media', label: isAr ? 'الصور والطبقات' : 'Media Layers', icon: ImageIcon },
+    { id: 'media', label: isAr ? 'الصور والطبقات' : 'Media & Extra', icon: ImageIcon },
     { id: 'video', label: isAr ? 'الفيديو الذكي' : 'Smart Video', icon: Film },
-    { id: 'colors', label: isAr ? 'الألوان والخطوط' : 'Colors & Fonts', icon: Palette },
-    { id: 'sections', label: isAr ? 'الإظهار والمحتوى' : 'Sections', icon: Eye },
-    { id: 'social', label: isAr ? 'التواصل والواتساب' : 'Social & WA', icon: Share2 },
+    { id: 'offers', label: isAr ? 'العروض التفاعلية' : 'Promo Offers', icon: Gift },
+    { id: 'colors', label: isAr ? 'الألوان والأحجام' : 'Colors & Type', icon: Palette },
+    { id: 'sections', label: isAr ? 'PDF والترتيب' : 'Order & PDFs', icon: Eye },
+    { id: 'social', label: isAr ? 'التواصل' : 'Social & WA', icon: Share2 },
   ];
+
+  const renderPublishPill = (published: boolean, onToggle: () => void) => (
+    <button
+      type="button"
+      onClick={onToggle}
+      className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-bold transition-colors ${
+        published
+          ? 'bg-emerald-600 text-white shadow-xs hover:bg-emerald-700'
+          : 'bg-stone-200 text-stone-700 hover:bg-stone-300 dark:bg-stone-800 dark:text-stone-300 dark:hover:bg-stone-700'
+      }`}
+    >
+      <span
+        className={`h-1.5 w-1.5 rounded-full ${
+          published ? 'bg-white' : 'bg-stone-500 dark:bg-stone-400'
+        }`}
+      />
+      <span>
+        {published
+          ? isAr
+            ? 'معلن للجمهور'
+            : 'Public'
+          : isAr
+          ? 'غير معلن'
+          : 'Hidden'}
+      </span>
+    </button>
+  );
 
   const handleFileUpload = (
     e: React.ChangeEvent<HTMLInputElement>,
-    target: 'hero' | 'logo' | 'poster'
+    target: 'hero' | 'logo' | 'poster' | { extraIdx: number } | { galleryIdx: number }
   ) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -109,7 +180,44 @@ export const StudioEditor: React.FC<StudioEditorProps> = ({
       onChange((prev) => {
         if (target === 'logo') return { ...prev, logoUrl: result };
         if (target === 'poster') return { ...prev, video: { ...prev.video, posterUrl: result } };
-        return { ...prev, heroMedia: { ...prev.heroMedia, imageUrl: result } };
+        if (target === 'hero') return { ...prev, heroMedia: { ...prev.heroMedia, imageUrl: result } };
+        if ('extraIdx' in target) {
+          const next = [...prev.extraMedia];
+          if (next[target.extraIdx]) {
+            next[target.extraIdx] = { ...next[target.extraIdx], url: result, type: 'image' };
+          }
+          return { ...prev, extraMedia: next };
+        }
+        const nextGallery = [...prev.gallery];
+        if (nextGallery[target.galleryIdx]) {
+          nextGallery[target.galleryIdx] = { ...nextGallery[target.galleryIdx], imageUrl: result };
+        }
+        return { ...prev, gallery: nextGallery };
+      });
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handlePdfUpload = (e: React.ChangeEvent<HTMLInputElement>, downloadIdx: number) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = typeof reader.result === 'string' ? reader.result : '';
+      if (!result) return;
+      const sizeKb = Math.max(1, Math.round(file.size / 1024));
+      const sizeLabel = sizeKb >= 1024 ? `${(sizeKb / 1024).toFixed(1)} MB` : `${sizeKb} KB`;
+      onChange((prev) => {
+        const next = [...prev.downloads];
+        if (next[downloadIdx]) {
+          next[downloadIdx] = {
+            ...next[downloadIdx],
+            fileUrl: result,
+            fileSize: sizeLabel,
+            title: next[downloadIdx].title || file.name.replace(/\.pdf$/i, ''),
+          };
+        }
+        return { ...prev, downloads: next };
       });
     };
     reader.readAsDataURL(file);
@@ -118,7 +226,8 @@ export const StudioEditor: React.FC<StudioEditorProps> = ({
   const parsedVideo = parseSmartVideoUrl(
     config.video.rawUrl,
     config.video.aspectOverride,
-    config.video.triggerMode
+    config.video.triggerMode,
+    config.video.hidePlatformChrome
   );
 
   const viewportWidthClass =
@@ -137,11 +246,11 @@ export const StudioEditor: React.FC<StudioEditorProps> = ({
     'rounded-lg border border-stone-200 bg-white px-3 py-2 text-xs text-stone-900 focus:border-stone-900 focus:outline-none dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100 dark:focus:border-stone-400';
 
   return (
-    <div className="flex h-[calc(100vh-61px)] flex-col overflow-hidden bg-stone-100 dark:bg-stone-950 lg:flex-row">
+    <div className="overscroll-x-none flex h-[calc(100vh-61px)] flex-col overflow-hidden bg-stone-100 dark:bg-stone-950 lg:flex-row">
       {/* Studio Control Sidebar (Inspector) */}
-      <aside className="flex w-full shrink-0 flex-col border-b border-stone-200 bg-white dark:border-stone-800 dark:bg-stone-900 lg:h-full lg:w-[440px] lg:border-b-0 lg:border-e">
+      <aside className="flex w-full shrink-0 flex-col border-b border-stone-200 bg-white dark:border-stone-800 dark:bg-stone-900 lg:h-full lg:w-[450px] lg:border-b-0 lg:border-e">
         {/* Inspector Section Switcher */}
-        <div className="grid grid-cols-3 gap-1 border-b border-stone-200 bg-stone-50 p-2 dark:border-stone-800 dark:bg-stone-950">
+        <div className="grid grid-cols-4 gap-1 border-b border-stone-200 bg-stone-50 p-2 dark:border-stone-800 dark:bg-stone-950">
           {studioTabs.map((tab) => {
             const Icon = tab.icon;
             const isActive = activeSection === tab.id;
@@ -150,7 +259,7 @@ export const StudioEditor: React.FC<StudioEditorProps> = ({
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveSection(tab.id)}
-                className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-[11px] font-semibold transition-colors ${
+                className={`flex cursor-pointer items-center justify-center gap-1 rounded-lg px-2 py-2 text-[11px] font-semibold transition-colors ${
                   isActive
                     ? 'bg-stone-900 text-white shadow-xs dark:bg-stone-100 dark:text-stone-950'
                     : 'text-stone-600 hover:bg-stone-200/70 hover:text-stone-900 dark:text-stone-400 dark:hover:bg-stone-800 dark:hover:text-stone-100'
@@ -936,6 +1045,212 @@ export const StudioEditor: React.FC<StudioEditorProps> = ({
                   />
                 </div>
               </div>
+
+              {/* Extra Inline Images & Videos (Direct Links Inside Page) */}
+              <div className="space-y-3 border-t border-stone-200 pt-4 dark:border-stone-800">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-sm font-bold text-stone-900 dark:text-stone-50">
+                      {isAr ? 'روابط صور وفيديوهات إضافية بالصفحة' : 'Extra Inline Images & Videos'}
+                    </h3>
+                    <p className="text-[11px] text-stone-500 dark:text-stone-400">
+                      {isAr
+                        ? 'تظهر مباشرة داخل المعرض ويمكن سحبها وترتيبها.'
+                        : 'Displayed directly inside the page with drag-and-drop order.'}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onChange((prev) => ({
+                          ...prev,
+                          extraMedia: [
+                            ...prev.extraMedia,
+                            {
+                              id: `em-${Date.now()}`,
+                              title: isAr ? 'صورة إضافية' : 'Extra Image',
+                              type: 'image',
+                              url: GENERATED_IMAGES.craftAtelier,
+                              published: true,
+                            },
+                          ],
+                        }))
+                      }
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-stone-200 px-2 py-1 text-[11px] font-semibold dark:border-stone-700 dark:text-stone-200"
+                    >
+                      <Plus className="h-3 w-3" />
+                      <span>{isAr ? 'صورة' : 'Image'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onChange((prev) => ({
+                          ...prev,
+                          extraMedia: [
+                            ...prev.extraMedia,
+                            {
+                              id: `em-${Date.now()}`,
+                              title: isAr ? 'فيديو مدمج إضافي' : 'Extra Inline Video',
+                              type: 'video',
+                              url: SAMPLE_VIDEO_PRESETS[0].url,
+                              published: true,
+                            },
+                          ],
+                        }))
+                      }
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-stone-200 px-2 py-1 text-[11px] font-semibold dark:border-stone-700 dark:text-stone-200"
+                    >
+                      <Plus className="h-3 w-3" />
+                      <span>{isAr ? 'فيديو' : 'Video'}</span>
+                    </button>
+                  </div>
+                </div>
+
+                {config.extraMedia.length === 0 ? (
+                  <p className="rounded-xl border border-dashed border-stone-200 p-3 text-center text-[11px] text-stone-500 dark:border-stone-800 dark:text-stone-400">
+                    {isAr
+                      ? 'لا توجد روابط صور أو فيديوهات إضافية بعد.'
+                      : 'No extra inline images or videos added yet.'}
+                  </p>
+                ) : (
+                  <div className="space-y-2.5">
+                    {config.extraMedia.map((em, idx) => (
+                      <div
+                        key={em.id}
+                        draggable
+                        onDragStart={() => setDragState({ listKey: 'extraMedia', index: idx })}
+                        onDragOver={(e) => e.preventDefault()}
+                        onDrop={() => {
+                          if (dragState?.listKey === 'extraMedia') {
+                            onChange((prev) => ({
+                              ...prev,
+                              extraMedia: reorderList(prev.extraMedia, dragState.index, idx),
+                            }));
+                            setDragState(null);
+                          }
+                        }}
+                        className="space-y-2 rounded-xl border border-stone-200 bg-stone-50 p-3 dark:border-stone-800 dark:bg-stone-950"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-1">
+                            <GripVertical className="h-3.5 w-3.5 cursor-grab text-stone-400" />
+                            <button
+                              type="button"
+                              onClick={() =>
+                                onChange((prev) => ({
+                                  ...prev,
+                                  extraMedia: moveItem(prev.extraMedia, idx, -1),
+                                }))
+                              }
+                              className="cursor-pointer p-0.5 text-stone-400 hover:text-stone-900 dark:hover:text-stone-100"
+                            >
+                              <ArrowUp className="h-3 w-3" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                onChange((prev) => ({
+                                  ...prev,
+                                  extraMedia: moveItem(prev.extraMedia, idx, 1),
+                                }))
+                              }
+                              className="cursor-pointer p-0.5 text-stone-400 hover:text-stone-900 dark:hover:text-stone-100"
+                            >
+                              <ArrowDown className="h-3 w-3" />
+                            </button>
+                            <select
+                              value={em.type}
+                              onChange={(e) =>
+                                onChange((prev) => {
+                                  const next = [...prev.extraMedia];
+                                  next[idx] = {
+                                    ...next[idx],
+                                    type: e.target.value as 'image' | 'video',
+                                  };
+                                  return { ...prev, extraMedia: next };
+                                })
+                              }
+                              className="rounded border border-stone-200 bg-white px-1.5 py-0.5 text-[11px] dark:border-stone-700 dark:bg-stone-900"
+                            >
+                              <option value="image">{isAr ? 'صورة' : 'Image'}</option>
+                              <option value="video">{isAr ? 'فيديو' : 'Video'}</option>
+                            </select>
+                          </div>
+
+                          <div className="flex items-center gap-1.5">
+                            {renderPublishPill(em.published, () =>
+                              onChange((prev) => {
+                                const next = [...prev.extraMedia];
+                                next[idx] = { ...next[idx], published: !next[idx].published };
+                                return { ...prev, extraMedia: next };
+                              })
+                            )}
+                            <button
+                              type="button"
+                              onClick={() =>
+                                onChange((prev) => ({
+                                  ...prev,
+                                  extraMedia: prev.extraMedia.filter((x) => x.id !== em.id),
+                                }))
+                              }
+                              className="cursor-pointer p-1 text-stone-400 hover:text-red-600"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        </div>
+
+                        <input
+                          type="text"
+                          value={em.title}
+                          onChange={(e) =>
+                            onChange((prev) => {
+                              const next = [...prev.extraMedia];
+                              next[idx] = { ...next[idx], title: e.target.value };
+                              return { ...prev, extraMedia: next };
+                            })
+                          }
+                          placeholder={isAr ? 'عنوان الوسيط' : 'Media Title'}
+                          className={`w-full ${inputBase}`}
+                        />
+
+                        <div className="flex gap-1.5">
+                          <input
+                            type="text"
+                            dir="ltr"
+                            value={em.url}
+                            onChange={(e) =>
+                              onChange((prev) => {
+                                const next = [...prev.extraMedia];
+                                next[idx] = { ...next[idx], url: e.target.value };
+                                return { ...prev, extraMedia: next };
+                              })
+                            }
+                            placeholder={
+                              em.type === 'video'
+                                ? 'https://youtube.com/... or tiktok.com/...'
+                                : 'https://.../image.jpg'
+                            }
+                            className={`min-w-0 flex-1 ${inputBase}`}
+                          />
+                          {em.type === 'image' && (
+                            <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-stone-700 hover:bg-stone-100 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200">
+                              <Upload className="h-3 w-3" />
+                              <input
+                                type="file"
+                                accept="image/*"
+                                onChange={(e) => handleFileUpload(e, { extraIdx: idx })}
+                                className="hidden"
+                              />
+                            </label>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
           )}
 
@@ -1112,7 +1427,400 @@ export const StudioEditor: React.FC<StudioEditorProps> = ({
             </div>
           )}
 
-          {/* 4. COLORS & BILINGUAL TYPOGRAPHY SYSTEM */}
+          {/* 4. INTERACTIVE PROMO OFFERS */}
+          {activeSection === 'offers' && (
+            <div className="space-y-5">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-sm font-bold text-stone-900 dark:text-stone-50">
+                    {isAr ? 'العروض الترويجية التفاعلية' : 'Interactive Promo Offers'}
+                  </h3>
+                  <p className="text-[11px] text-stone-500 dark:text-stone-400">
+                    {isAr
+                      ? 'عروض انضمام وهدايا تتفاعل مع الزائر كنافذة ترحيبية أو شريط متحرك.'
+                      : 'Interactive claimable offers with modal, top/bottom carousel, or inline modes.'}
+                  </p>
+                </div>
+                {renderPublishPill(config.visibility.offersSection, () =>
+                  onChange((prev) => ({
+                    ...prev,
+                    visibility: {
+                      ...prev.visibility,
+                      offersSection: !prev.visibility.offersSection,
+                    },
+                  }))
+                )}
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300">
+                  {isAr ? 'عنوان قسم العروض' : 'Offers Section Title'}
+                </label>
+                <input
+                  type="text"
+                  value={config.offersSectionTitle}
+                  onChange={(e) =>
+                    onChange((prev) => ({ ...prev, offersSectionTitle: e.target.value }))
+                  }
+                  className={`mt-1 w-full ${inputBase}`}
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300">
+                  {isAr ? 'مكان وطريقة عرض العروض' : 'Offer Display Placement'}
+                </label>
+                <div className="mt-2 grid grid-cols-2 gap-2">
+                  {(
+                    [
+                      {
+                        id: 'inline-section',
+                        label: isAr ? 'قسم تفاعلي داخل الصفحة' : 'Inline Carousel Section',
+                      },
+                      {
+                        id: 'popup-onload',
+                        label: isAr ? 'نافذة ترحيبية عند الفتح' : 'Popup On Load',
+                      },
+                      {
+                        id: 'top-carousel',
+                        label: isAr ? 'شريط علوي بأسهم يمين/يسار' : 'Top Carousel Bar',
+                      },
+                      {
+                        id: 'bottom-carousel',
+                        label: isAr ? 'شريط سفلي بأسهم يمين/يسار' : 'Bottom Carousel Bar',
+                      },
+                    ] as { id: OfferDisplayMode; label: string }[]
+                  ).map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() =>
+                        onChange((prev) => ({ ...prev, offerDisplayMode: opt.id }))
+                      }
+                      className={`cursor-pointer rounded-lg border px-2.5 py-2 text-start text-[11px] font-semibold transition-colors ${
+                        config.offerDisplayMode === opt.id
+                          ? 'border-stone-900 bg-stone-900 text-white dark:border-stone-100 dark:bg-stone-100 dark:text-stone-950'
+                          : 'border-stone-200 bg-white text-stone-700 hover:bg-stone-50 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-300'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-3 rounded-xl border border-stone-200 bg-stone-50 p-3 dark:border-stone-800 dark:bg-stone-950">
+                <div>
+                  <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300">
+                    {isAr ? 'حركة الانتقال بين العروض' : 'Offer Transition Motion'}
+                  </label>
+                  <div className="mt-2 grid grid-cols-2 gap-1.5">
+                    {(
+                      [
+                        { id: 'slide-rtl', label: isAr ? 'انزلاق يمين ⇄ يسار' : 'Slide RTL' },
+                        { id: 'slide-ltr', label: isAr ? 'انزلاق يسار ⇄ يمين' : 'Slide LTR' },
+                        { id: 'fade', label: isAr ? 'تلاشي ناعم (Fade)' : 'Smooth Fade' },
+                        {
+                          id: 'spotlight-pulse',
+                          label: isAr ? 'نبض وإضاءة (Spotlight)' : 'Spotlight Pulse',
+                        },
+                      ] as { id: OfferMotionStyle; label: string }[]
+                    ).map((m) => (
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={() => onChange((prev) => ({ ...prev, offerMotion: m.id }))}
+                        className={`cursor-pointer rounded-lg border px-2 py-1.5 text-[11px] font-semibold ${
+                          config.offerMotion === m.id
+                            ? 'border-stone-900 bg-stone-900 text-white dark:border-stone-100 dark:bg-stone-100 dark:text-stone-950'
+                            : 'border-stone-200 bg-white text-stone-700 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-300'
+                        }`}
+                      >
+                        {m.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between pt-1">
+                  <span className="text-xs font-semibold text-stone-700 dark:text-stone-300">
+                    {isAr ? 'تقليب تلقائي للعروض' : 'Auto-rotate offers'}
+                  </span>
+                  <input
+                    type="checkbox"
+                    checked={config.offerAutoPlay}
+                    onChange={(e) =>
+                      onChange((prev) => ({ ...prev, offerAutoPlay: e.target.checked }))
+                    }
+                    className="h-4 w-4 accent-stone-900"
+                  />
+                </div>
+
+                {config.offerAutoPlay && (
+                  <div>
+                    <div className="flex justify-between text-[11px] text-stone-600 dark:text-stone-400">
+                      <span>{isAr ? 'سرعة التبديل' : 'Rotation Interval'}</span>
+                      <span className="tabular-nums">{config.offerIntervalSec}s</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={2}
+                      max={12}
+                      value={config.offerIntervalSec}
+                      onChange={(e) =>
+                        onChange((prev) => ({
+                          ...prev,
+                          offerIntervalSec: Number(e.target.value),
+                        }))
+                      }
+                      className="mt-1 w-full accent-stone-900 dark:accent-stone-100"
+                    />
+                  </div>
+                )}
+              </div>
+
+              <div className="space-y-3 border-t border-stone-200 pt-4 dark:border-stone-800">
+                <div className="flex items-center justify-between">
+                  <h4 className="text-xs font-bold text-stone-800 dark:text-stone-200">
+                    {isAr ? 'قائمة العروض (اسحب للترتيب)' : 'Offers List (Drag to Reorder)'}
+                  </h4>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onChange((prev) => ({
+                        ...prev,
+                        offers: [
+                          ...prev.offers,
+                          {
+                            id: `offer-${Date.now()}`,
+                            badge: isAr ? 'عرض جديد' : 'NEW OFFER',
+                            headline: isAr
+                              ? 'انضم الآن واكسب هدية ترحيبية فورية'
+                              : 'Join Now & Unlock an Instant Gift',
+                            description: isAr
+                              ? 'سجل بياناتك لتفعيل الكوبون والخصم المباشر.'
+                              : 'Register to claim your exclusive voucher.',
+                            rewardHighlight: isAr ? 'خصم ١٥٪' : '15% OFF',
+                            ctaLabel: isAr ? 'انضم الآن واكسب العرض' : 'Join Now & Claim',
+                            ctaActionType: 'modal',
+                            ctaHref: '#gallery',
+                            couponCode: 'ROUH15',
+                            published: true,
+                          },
+                        ],
+                      }))
+                    }
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-stone-200 px-2.5 py-1 text-[11px] font-semibold dark:border-stone-700 dark:text-stone-200"
+                  >
+                    <Plus className="h-3 w-3" />
+                    <span>{isAr ? 'إضافة عرض' : 'Add Offer'}</span>
+                  </button>
+                </div>
+
+                {config.offers.map((offer, idx) => (
+                  <div
+                    key={offer.id}
+                    draggable
+                    onDragStart={() => setDragState({ listKey: 'offers', index: idx })}
+                    onDragOver={(e) => e.preventDefault()}
+                    onDrop={() => {
+                      if (dragState?.listKey === 'offers') {
+                        onChange((prev) => ({
+                          ...prev,
+                          offers: reorderList(prev.offers, dragState.index, idx),
+                        }));
+                        setDragState(null);
+                      }
+                    }}
+                    className="space-y-2 rounded-xl border border-stone-200 bg-stone-50 p-3 dark:border-stone-800 dark:bg-stone-950"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-1">
+                        <GripVertical className="h-3.5 w-3.5 cursor-grab text-stone-400" />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onChange((prev) => ({
+                              ...prev,
+                              offers: moveItem(prev.offers, idx, -1),
+                            }))
+                          }
+                          className="cursor-pointer p-0.5 text-stone-400 hover:text-stone-900 dark:hover:text-stone-100"
+                        >
+                          <ArrowUp className="h-3 w-3" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onChange((prev) => ({
+                              ...prev,
+                              offers: moveItem(prev.offers, idx, 1),
+                            }))
+                          }
+                          className="cursor-pointer p-0.5 text-stone-400 hover:text-stone-900 dark:hover:text-stone-100"
+                        >
+                          <ArrowDown className="h-3 w-3" />
+                        </button>
+                      </div>
+
+                      <div className="flex items-center gap-1.5">
+                        {renderPublishPill(offer.published, () =>
+                          onChange((prev) => {
+                            const next = [...prev.offers];
+                            next[idx] = { ...next[idx], published: !next[idx].published };
+                            return { ...prev, offers: next };
+                          })
+                        )}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onChange((prev) => ({
+                              ...prev,
+                              offers: prev.offers.filter((o) => o.id !== offer.id),
+                            }))
+                          }
+                          className="cursor-pointer p-1 text-stone-400 hover:text-red-600"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2">
+                      <input
+                        type="text"
+                        value={offer.badge}
+                        onChange={(e) =>
+                          onChange((prev) => {
+                            const next = [...prev.offers];
+                            next[idx] = { ...next[idx], badge: e.target.value };
+                            return { ...prev, offers: next };
+                          })
+                        }
+                        placeholder={isAr ? 'الشارة' : 'Badge'}
+                        className={inputBase}
+                      />
+                      <input
+                        type="text"
+                        value={offer.rewardHighlight}
+                        onChange={(e) =>
+                          onChange((prev) => {
+                            const next = [...prev.offers];
+                            next[idx] = { ...next[idx], rewardHighlight: e.target.value };
+                            return { ...prev, offers: next };
+                          })
+                        }
+                        placeholder={isAr ? 'قيمة المكسب' : 'Reward'}
+                        className={inputBase}
+                      />
+                    </div>
+
+                    <input
+                      type="text"
+                      value={offer.headline}
+                      onChange={(e) =>
+                        onChange((prev) => {
+                          const next = [...prev.offers];
+                          next[idx] = { ...next[idx], headline: e.target.value };
+                          return { ...prev, offers: next };
+                        })
+                      }
+                      placeholder={isAr ? 'عنوان العرض الرئيسي' : 'Offer Headline'}
+                      className={`w-full ${inputBase}`}
+                    />
+
+                    <textarea
+                      rows={2}
+                      value={offer.description}
+                      onChange={(e) =>
+                        onChange((prev) => {
+                          const next = [...prev.offers];
+                          next[idx] = { ...next[idx], description: e.target.value };
+                          return { ...prev, offers: next };
+                        })
+                      }
+                      placeholder={isAr ? 'تفاصيل العرض' : 'Offer Description'}
+                      className={`w-full ${inputBase}`}
+                    />
+
+                    <div className="grid grid-cols-2 gap-2">
+                      <input
+                        type="text"
+                        value={offer.ctaLabel}
+                        onChange={(e) =>
+                          onChange((prev) => {
+                            const next = [...prev.offers];
+                            next[idx] = { ...next[idx], ctaLabel: e.target.value };
+                            return { ...prev, offers: next };
+                          })
+                        }
+                        placeholder={isAr ? 'نص الزر' : 'CTA Label'}
+                        className={inputBase}
+                      />
+                      <input
+                        type="text"
+                        dir="ltr"
+                        value={offer.couponCode}
+                        onChange={(e) =>
+                          onChange((prev) => {
+                            const next = [...prev.offers];
+                            next[idx] = { ...next[idx], couponCode: e.target.value };
+                            return { ...prev, offers: next };
+                          })
+                        }
+                        placeholder="COUPON"
+                        className={inputBase}
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2">
+                      <select
+                        value={offer.ctaActionType}
+                        onChange={(e) =>
+                          onChange((prev) => {
+                            const next = [...prev.offers];
+                            next[idx] = {
+                              ...next[idx],
+                              ctaActionType: e.target.value as 'modal' | 'whatsapp' | 'scroll',
+                            };
+                            return { ...prev, offers: next };
+                          })
+                        }
+                        className={inputBase}
+                      >
+                        <option value="modal">
+                          {isAr ? 'فتح نموذج الانضمام التفاعلي' : 'Interactive Claim Modal'}
+                        </option>
+                        <option value="whatsapp">
+                          {isAr ? 'توجيه مباشر للواتساب' : 'Direct WhatsApp'}
+                        </option>
+                        <option value="scroll">
+                          {isAr ? 'انتقال لقسم بالصفحة' : 'Scroll to Section'}
+                        </option>
+                      </select>
+
+                      <input
+                        type="text"
+                        dir="ltr"
+                        value={offer.ctaHref}
+                        onChange={(e) =>
+                          onChange((prev) => {
+                            const next = [...prev.offers];
+                            next[idx] = { ...next[idx], ctaHref: e.target.value };
+                            return { ...prev, offers: next };
+                          })
+                        }
+                        placeholder="#gallery"
+                        className={inputBase}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* 5. COLORS & BILINGUAL TYPOGRAPHY SYSTEM */}
           {activeSection === 'colors' && (
             <div className="space-y-6">
               {/* Quick Page Language & Light/Dark Mode */}
@@ -1155,6 +1863,62 @@ export const StudioEditor: React.FC<StudioEditorProps> = ({
                     </>
                   )}
                 </button>
+              </div>
+
+              {/* Fluid Responsive Font Scale Sliders */}
+              <div className="space-y-3 rounded-xl border border-stone-200 bg-stone-50 p-3.5 dark:border-stone-800 dark:bg-stone-950">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-xs font-bold text-stone-900 dark:text-stone-100">
+                    {isAr
+                      ? 'أحجام الخطوط المتجاوبة (تناسب كل الشاشات)'
+                      : 'Fluid Responsive Font Sizes'}
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onChange((prev) => ({ ...prev, headingScale: 100, bodyScale: 100 }))
+                    }
+                    className="cursor-pointer text-[10px] font-semibold text-stone-500 underline hover:text-stone-900 dark:text-stone-400"
+                  >
+                    {isAr ? 'إعادة 100%' : 'Reset 100%'}
+                  </button>
+                </div>
+
+                <div>
+                  <div className="flex justify-between text-xs font-semibold text-stone-700 dark:text-stone-300">
+                    <span>{isAr ? 'حجم العناوين الرئيسية والفرعية' : 'Headings Scale'}</span>
+                    <span className="tabular-nums">{config.headingScale ?? 100}%</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={80}
+                    max={140}
+                    step={5}
+                    value={config.headingScale ?? 100}
+                    onChange={(e) =>
+                      onChange((prev) => ({ ...prev, headingScale: Number(e.target.value) }))
+                    }
+                    className="mt-1 w-full accent-stone-900 dark:accent-stone-100"
+                  />
+                </div>
+
+                <div>
+                  <div className="flex justify-between text-xs font-semibold text-stone-700 dark:text-stone-300">
+                    <span>{isAr ? 'حجم النصوص والفقرات' : 'Body Copy Scale'}</span>
+                    <span className="tabular-nums">{config.bodyScale ?? 100}%</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={85}
+                    max={125}
+                    step={5}
+                    value={config.bodyScale ?? 100}
+                    onChange={(e) =>
+                      onChange((prev) => ({ ...prev, bodyScale: Number(e.target.value) }))
+                    }
+                    className="mt-1 w-full accent-stone-900 dark:accent-stone-100"
+                  />
+                </div>
               </div>
 
               {/* Bilingual Typography Personas (The 5+3 Encylopedia) */}
@@ -1424,48 +2188,473 @@ export const StudioEditor: React.FC<StudioEditorProps> = ({
                 </div>
               </div>
 
-              <div className="border-t border-stone-200 pt-4 dark:border-stone-800">
-                <h3 className="text-sm font-bold text-stone-900 dark:text-stone-50">
-                  {isAr ? 'إظهار وإخفاء العناصر والأقسام' : 'Element & Section Visibility'}
-                </h3>
-                <div className="mt-3 grid grid-cols-2 gap-2">
-                  {(
-                    [
-                      { key: 'topNav', label: isAr ? 'القائمة العلوية' : 'Top Navbar' },
-                      { key: 'heroKicker', label: isAr ? 'العنوان التمهيدي' : 'Hero Kicker' },
-                      { key: 'heroSubtitle', label: isAr ? 'النص الوصفي' : 'Hero Subtitle' },
-                      { key: 'heroPrimaryCta', label: isAr ? 'الزر الأساسي' : 'Primary CTA' },
-                      { key: 'heroSecondaryCta', label: isAr ? 'الزر الثانوي' : 'Secondary CTA' },
-                      { key: 'heroMetrics', label: isAr ? 'شريط الأرقام' : 'Metrics Strip' },
-                      { key: 'videoSection', label: isAr ? 'قسم الفيديو' : 'Video Section' },
-                      { key: 'featuresSection', label: isAr ? 'قسم المميزات' : 'Features Grid' },
-                      { key: 'artistStory', label: isAr ? 'قصة الفنان فوق المنتجات' : 'Artist Story' },
-                      { key: 'gallerySection', label: isAr ? 'معرض الأعمال' : 'Gallery' },
-                      { key: 'pricingSection', label: isAr ? 'باقات الأسعار' : 'Pricing' },
-                      { key: 'testimonialsSection', label: isAr ? 'آراء العملاء' : 'Testimonials' },
-                      { key: 'footer', label: isAr ? 'التذييل السفلي' : 'Footer' },
-                    ] as { key: keyof PageConfig['visibility']; label: string }[]
-                  ).map((item) => (
-                    <label
-                      key={item.key}
-                      className="flex cursor-pointer items-center justify-between rounded-lg border border-stone-200 px-3 py-2 text-xs dark:border-stone-800"
-                    >
-                      <span className="text-stone-700 dark:text-stone-300">{item.label}</span>
-                      <input
-                        type="checkbox"
-                        checked={config.visibility[item.key]}
-                        onChange={(e) =>
+              {/* DRAG & DROP PAGE SECTION ORDER + GREEN/GRAY PUBLIC TOGGLES */}
+              <div className="space-y-3 border-t border-stone-200 pt-4 dark:border-stone-800">
+                <div>
+                  <h3 className="text-sm font-bold text-stone-900 dark:text-stone-50">
+                    {isAr
+                      ? 'ترتيب أقسام الصفحة بالسحب والإفلات + حالة الإعلان'
+                      : 'Drag & Drop Section Order + Public Status'}
+                  </h3>
+                  <p className="mt-0.5 text-[11px] text-stone-500 dark:text-stone-400">
+                    {isAr
+                      ? 'اسحب أي صف للأعلى أو للأسفل لتغيير مكانه، واضغط الزر الأخضر/الرمادي لإظهاره أو إخفائه.'
+                      : 'Drag any row to reorder sections. Green = Public to visitors, Gray = Hidden.'}
+                  </p>
+                </div>
+
+                <div className="space-y-2">
+                  {config.sectionOrder.map((secKey, idx) => {
+                    const visKey = SECTION_VISIBILITY_MAP[secKey];
+                    const isPublished = config.visibility[visKey];
+                    return (
+                      <div
+                        key={secKey}
+                        draggable
+                        onDragStart={() => setDragState({ listKey: 'sectionOrder', index: idx })}
+                        onDragOver={(e) => e.preventDefault()}
+                        onDrop={() => {
+                          if (dragState?.listKey === 'sectionOrder') {
+                            onChange((prev) => ({
+                              ...prev,
+                              sectionOrder: reorderList(prev.sectionOrder, dragState.index, idx),
+                            }));
+                            setDragState(null);
+                          }
+                        }}
+                        className="flex items-center justify-between gap-2 rounded-xl border border-stone-200 bg-stone-50 px-3 py-2.5 dark:border-stone-800 dark:bg-stone-950"
+                      >
+                        <div className="flex min-w-0 items-center gap-2">
+                          <GripVertical className="h-4 w-4 shrink-0 cursor-grab text-stone-400" />
+                          <div className="flex items-center gap-0.5">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                onChange((prev) => ({
+                                  ...prev,
+                                  sectionOrder: moveItem(prev.sectionOrder, idx, -1),
+                                }))
+                              }
+                              className="cursor-pointer p-0.5 text-stone-400 hover:text-stone-900 dark:hover:text-stone-100"
+                            >
+                              <ArrowUp className="h-3 w-3" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                onChange((prev) => ({
+                                  ...prev,
+                                  sectionOrder: moveItem(prev.sectionOrder, idx, 1),
+                                }))
+                              }
+                              className="cursor-pointer p-0.5 text-stone-400 hover:text-stone-900 dark:hover:text-stone-100"
+                            >
+                              <ArrowDown className="h-3 w-3" />
+                            </button>
+                          </div>
+                          <span className="truncate text-xs font-semibold text-stone-800 dark:text-stone-200">
+                            {sectionLabels[secKey]}
+                          </span>
+                        </div>
+
+                        {renderPublishPill(isPublished, () =>
                           onChange((prev) => ({
                             ...prev,
                             visibility: {
                               ...prev.visibility,
-                              [item.key]: e.target.checked,
+                              [visKey]: !prev.visibility[visKey],
                             },
                           }))
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* GRANULAR TEXT & UI ELEMENT VISIBILITY (GREEN = PUBLIC / GRAY = HIDDEN) */}
+              <div className="border-t border-stone-200 pt-4 dark:border-stone-800">
+                <h3 className="text-sm font-bold text-stone-900 dark:text-stone-50">
+                  {isAr ? 'إعلان أو إخفاء النصوص والعناصر' : 'Text & Element Public Toggles'}
+                </h3>
+                <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  {(
+                    [
+                      { key: 'topNav', label: isAr ? 'القائمة العلوية' : 'Top Navbar' },
+                      { key: 'topNavCta', label: isAr ? 'زر القائمة العلوية' : 'Navbar CTA' },
+                      { key: 'heroKicker', label: isAr ? 'العنوان التمهيدي' : 'Hero Kicker' },
+                      { key: 'heroSubtitle', label: isAr ? 'الفقرة التوضيحية' : 'Hero Subtitle' },
+                      { key: 'heroPrimaryCta', label: isAr ? 'الزر الأساسي' : 'Primary CTA' },
+                      { key: 'heroSecondaryCta', label: isAr ? 'الزر الثانوي' : 'Secondary CTA' },
+                      { key: 'heroMetrics', label: isAr ? 'شريط الأرقام' : 'Metrics Strip' },
+                      { key: 'artistStory', label: isAr ? 'قصة الفنان' : 'Artist Story' },
+                      { key: 'footer', label: isAr ? 'التذييل السفلي' : 'Footer' },
+                    ] as { key: keyof PageConfig['visibility']; label: string }[]
+                  ).map((item) => (
+                    <div
+                      key={item.key}
+                      className="flex items-center justify-between gap-2 rounded-lg border border-stone-200 px-3 py-2 text-xs dark:border-stone-800"
+                    >
+                      <span className="truncate font-medium text-stone-700 dark:text-stone-300">
+                        {item.label}
+                      </span>
+                      {renderPublishPill(config.visibility[item.key], () =>
+                        onChange((prev) => ({
+                          ...prev,
+                          visibility: {
+                            ...prev.visibility,
+                            [item.key]: !prev.visibility[item.key],
+                          },
+                        }))
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* DOWNLOADABLE PDF FILES MANAGER */}
+              <div className="space-y-3 border-t border-stone-200 pt-4 dark:border-stone-800">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5">
+                    <FileDown className="h-4 w-4 text-stone-700 dark:text-stone-300" />
+                    <h3 className="text-sm font-bold text-stone-900 dark:text-stone-50">
+                      {isAr ? 'ملفات PDF للتحميل المباشر' : 'Downloadable PDF Files'}
+                    </h3>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onChange((prev) => ({
+                        ...prev,
+                        downloads: [
+                          ...prev.downloads,
+                          {
+                            id: `pdf-${Date.now()}`,
+                            title: isAr ? 'ملف مواصفات وأسعار PDF' : 'Catalog & Price Sheet PDF',
+                            description: isAr
+                              ? 'نسخة قابلة للتحميل الفوري للعملاء.'
+                              : 'Instant downloadable PDF document.',
+                            fileUrl: 'sample://catalog',
+                            fileSize: '420 KB',
+                            published: true,
+                          },
+                        ],
+                      }))
+                    }
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-stone-200 px-2.5 py-1 text-[11px] font-semibold dark:border-stone-700 dark:text-stone-200"
+                  >
+                    <Plus className="h-3 w-3" />
+                    <span>{isAr ? 'إضافة ملف PDF' : 'Add PDF'}</span>
+                  </button>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300">
+                    {isAr ? 'عنوان قسم الملفات' : 'Downloads Section Title'}
+                  </label>
+                  <input
+                    type="text"
+                    value={config.downloadsTitle}
+                    onChange={(e) =>
+                      onChange((prev) => ({ ...prev, downloadsTitle: e.target.value }))
+                    }
+                    className={`mt-1 w-full ${inputBase}`}
+                  />
+                </div>
+
+                <div className="space-y-2.5">
+                  {config.downloads.map((pdf, idx) => (
+                    <div
+                      key={pdf.id}
+                      draggable
+                      onDragStart={() => setDragState({ listKey: 'downloads', index: idx })}
+                      onDragOver={(e) => e.preventDefault()}
+                      onDrop={() => {
+                        if (dragState?.listKey === 'downloads') {
+                          onChange((prev) => ({
+                            ...prev,
+                            downloads: reorderList(prev.downloads, dragState.index, idx),
+                          }));
+                          setDragState(null);
                         }
-                        className="h-4 w-4 accent-stone-900"
+                      }}
+                      className="space-y-2 rounded-xl border border-stone-200 bg-stone-50 p-3 dark:border-stone-800 dark:bg-stone-950"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-1">
+                          <GripVertical className="h-3.5 w-3.5 cursor-grab text-stone-400" />
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onChange((prev) => ({
+                                ...prev,
+                                downloads: moveItem(prev.downloads, idx, -1),
+                              }))
+                            }
+                            className="cursor-pointer p-0.5 text-stone-400 hover:text-stone-900 dark:hover:text-stone-100"
+                          >
+                            <ArrowUp className="h-3 w-3" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onChange((prev) => ({
+                                ...prev,
+                                downloads: moveItem(prev.downloads, idx, 1),
+                              }))
+                            }
+                            className="cursor-pointer p-0.5 text-stone-400 hover:text-stone-900 dark:hover:text-stone-100"
+                          >
+                            <ArrowDown className="h-3 w-3" />
+                          </button>
+                        </div>
+
+                        <div className="flex items-center gap-1.5">
+                          {renderPublishPill(pdf.published, () =>
+                            onChange((prev) => {
+                              const next = [...prev.downloads];
+                              next[idx] = { ...next[idx], published: !next[idx].published };
+                              return { ...prev, downloads: next };
+                            })
+                          )}
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onChange((prev) => ({
+                                ...prev,
+                                downloads: prev.downloads.filter((d) => d.id !== pdf.id),
+                              }))
+                            }
+                            className="cursor-pointer p-1 text-stone-400 hover:text-red-600"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-3 gap-2">
+                        <input
+                          type="text"
+                          value={pdf.title}
+                          onChange={(e) =>
+                            onChange((prev) => {
+                              const next = [...prev.downloads];
+                              next[idx] = { ...next[idx], title: e.target.value };
+                              return { ...prev, downloads: next };
+                            })
+                          }
+                          placeholder={isAr ? 'اسم الملف' : 'File Title'}
+                          className={`col-span-2 ${inputBase}`}
+                        />
+                        <input
+                          type="text"
+                          dir="ltr"
+                          value={pdf.fileSize}
+                          onChange={(e) =>
+                            onChange((prev) => {
+                              const next = [...prev.downloads];
+                              next[idx] = { ...next[idx], fileSize: e.target.value };
+                              return { ...prev, downloads: next };
+                            })
+                          }
+                          placeholder="1.2 MB"
+                          className={inputBase}
+                        />
+                      </div>
+
+                      <input
+                        type="text"
+                        value={pdf.description}
+                        onChange={(e) =>
+                          onChange((prev) => {
+                            const next = [...prev.downloads];
+                            next[idx] = { ...next[idx], description: e.target.value };
+                            return { ...prev, downloads: next };
+                          })
+                        }
+                        placeholder={isAr ? 'وصف مختصر للملف' : 'Short description'}
+                        className={`w-full ${inputBase}`}
                       />
-                    </label>
+
+                      <div className="flex gap-1.5">
+                        <input
+                          type="text"
+                          dir="ltr"
+                          value={pdf.fileUrl.startsWith('data:') ? 'uploaded://document.pdf' : pdf.fileUrl}
+                          onChange={(e) =>
+                            onChange((prev) => {
+                              const next = [...prev.downloads];
+                              next[idx] = { ...next[idx], fileUrl: e.target.value };
+                              return { ...prev, downloads: next };
+                            })
+                          }
+                          placeholder="https://.../catalog.pdf"
+                          className={`min-w-0 flex-1 ${inputBase}`}
+                        />
+                        <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-stone-700 hover:bg-stone-100 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200">
+                          <Upload className="h-3 w-3" />
+                          <span>PDF</span>
+                          <input
+                            type="file"
+                            accept="application/pdf,.pdf"
+                            onChange={(e) => handlePdfUpload(e, idx)}
+                            className="hidden"
+                          />
+                        </label>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* DRAG & DROP GALLERY ITEMS & FEATURES */}
+              <div className="space-y-3 border-t border-stone-200 pt-4 dark:border-stone-800">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-sm font-bold text-stone-900 dark:text-stone-50">
+                    {isAr ? 'ترتيب وتعديل بطاقات المعرض' : 'Reorder & Edit Gallery Items'}
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onChange((prev) => ({
+                        ...prev,
+                        gallery: [
+                          ...prev.gallery,
+                          {
+                            id: `gal-${Date.now()}`,
+                            title: isAr ? 'قطعة فنية جديدة' : 'New Artwork Piece',
+                            category: isAr ? 'إصدار خاص' : 'Special Edition',
+                            priceOrMeta: isAr ? '١,٢٠٠ ج.م' : '$120',
+                            imageUrl: GENERATED_IMAGES.craftAtelier,
+                          },
+                        ],
+                      }))
+                    }
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-stone-200 px-2.5 py-1 text-[11px] font-semibold dark:border-stone-700 dark:text-stone-200"
+                  >
+                    <Plus className="h-3 w-3" />
+                    <span>{isAr ? 'إضافة قطعة' : 'Add Item'}</span>
+                  </button>
+                </div>
+
+                <div className="space-y-2">
+                  {config.gallery.map((gItem, idx) => (
+                    <div
+                      key={gItem.id}
+                      draggable
+                      onDragStart={() => setDragState({ listKey: 'gallery', index: idx })}
+                      onDragOver={(e) => e.preventDefault()}
+                      onDrop={() => {
+                        if (dragState?.listKey === 'gallery') {
+                          onChange((prev) => ({
+                            ...prev,
+                            gallery: reorderList(prev.gallery, dragState.index, idx),
+                          }));
+                          setDragState(null);
+                        }
+                      }}
+                      className="space-y-2 rounded-xl border border-stone-200 bg-stone-50 p-2.5 dark:border-stone-800 dark:bg-stone-950"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-1">
+                          <GripVertical className="h-3.5 w-3.5 cursor-grab text-stone-400" />
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onChange((prev) => ({
+                                ...prev,
+                                gallery: moveItem(prev.gallery, idx, -1),
+                              }))
+                            }
+                            className="cursor-pointer p-0.5 text-stone-400 hover:text-stone-900 dark:hover:text-stone-100"
+                          >
+                            <ArrowUp className="h-3 w-3" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onChange((prev) => ({
+                                ...prev,
+                                gallery: moveItem(prev.gallery, idx, 1),
+                              }))
+                            }
+                            className="cursor-pointer p-0.5 text-stone-400 hover:text-stone-900 dark:hover:text-stone-100"
+                          >
+                            <ArrowDown className="h-3 w-3" />
+                          </button>
+                          <span className="text-[11px] font-bold text-stone-600 dark:text-stone-400">
+                            #{idx + 1}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onChange((prev) => ({
+                              ...prev,
+                              gallery: prev.gallery.filter((x) => x.id !== gItem.id),
+                            }))
+                          }
+                          className="cursor-pointer p-1 text-stone-400 hover:text-red-600"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-1.5">
+                        <input
+                          type="text"
+                          value={gItem.title}
+                          onChange={(e) =>
+                            onChange((prev) => {
+                              const next = [...prev.gallery];
+                              next[idx] = { ...next[idx], title: e.target.value };
+                              return { ...prev, gallery: next };
+                            })
+                          }
+                          placeholder={isAr ? 'العنوان' : 'Title'}
+                          className={inputBase}
+                        />
+                        <input
+                          type="text"
+                          value={gItem.priceOrMeta}
+                          onChange={(e) =>
+                            onChange((prev) => {
+                              const next = [...prev.gallery];
+                              next[idx] = { ...next[idx], priceOrMeta: e.target.value };
+                              return { ...prev, gallery: next };
+                            })
+                          }
+                          placeholder={isAr ? 'السعر أو التفاصيل' : 'Price / Meta'}
+                          className={inputBase}
+                        />
+                      </div>
+
+                      <div className="flex gap-1.5">
+                        <input
+                          type="text"
+                          dir="ltr"
+                          value={gItem.imageUrl.startsWith('data:') ? 'uploaded://image' : gItem.imageUrl}
+                          onChange={(e) =>
+                            onChange((prev) => {
+                              const next = [...prev.gallery];
+                              next[idx] = { ...next[idx], imageUrl: e.target.value };
+                              return { ...prev, gallery: next };
+                            })
+                          }
+                          placeholder="https://.../image.jpg"
+                          className={`min-w-0 flex-1 ${inputBase}`}
+                        />
+                        <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-stone-700 hover:bg-stone-100 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200">
+                          <Upload className="h-3 w-3" />
+                          <input
+                            type="file"
+                            accept="image/*"
+                            onChange={(e) => handleFileUpload(e, { galleryIdx: idx })}
+                            className="hidden"
+                          />
+                        </label>
+                      </div>
+                    </div>
                   ))}
                 </div>
               </div>

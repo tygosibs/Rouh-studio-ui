@@ -1,0 +1,58 @@
+/* ==========================================================================
+   Rouh Control Studio — Scoped Floating Drawer UI Styles
+   ========================================================================== */
+
+.rouh-studio-drawer,
+.rouh-studio-trigger {
+  font-family: 'IBM Plex Sans Arabic', 'IBM Plex Sans', system-ui, -apple-system, sans-serif !important;
+  box-sizing: border-box;
+  letter-spacing: normal;
+  line-height: 1.5;
+  color: #18181b;
+}
+
+.rouh-studio-trigger {
+  position: fixed;
+  top: 20px;
+  left: 20px;
+  z-index: 9990;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-radius: 9999px;
+  border: 1px solid #e4e4e7;
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.14);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+.rouh-studio-drawer {
+  position: fixed;
+  top: 12px;
+  bottom: 12px;
+  left: 12px;
+  width: 380px;
+  max-width: calc(100vw - 24px);
+  z-index: 9999;
+  background: #ffffff;
+  border: 1px solid #e4e4e7;
+  border-radius: 16px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.2);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  transform: translateX(-420px);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+}
+
+.rouh-studio-drawer.is-open {
+  transform: translateX(0);
+  opacity: 1;
+  pointer-events: auto;
+}

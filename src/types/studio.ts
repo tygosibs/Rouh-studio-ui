@@ -63,6 +63,20 @@ export type SocialDisplayStyle = 'floating-drawer' | 'footer-bar' | 'inline-hero
 export type SidebarMode = 'hidden' | 'collapsible' | 'fixed';
 export type SidebarSide = 'right' | 'left';
 export type ViewportSize = 'desktop' | 'tablet' | 'mobile';
+export type PageSectionKey =
+  | 'offers'
+  | 'video'
+  | 'features'
+  | 'gallery'
+  | 'downloads'
+  | 'pricing'
+  | 'testimonials';
+export type OfferDisplayMode =
+  | 'popup-onload'
+  | 'top-carousel'
+  | 'bottom-carousel'
+  | 'inline-section';
+export type OfferMotionStyle = 'slide-rtl' | 'slide-ltr' | 'fade' | 'spotlight-pulse';
 
 export interface NavLinkItem {
   id: string;
@@ -132,6 +146,37 @@ export interface TestimonialItem {
   organization: string;
 }
 
+export interface PromoOfferItem {
+  id: string;
+  badge: string;
+  headline: string;
+  description: string;
+  rewardHighlight: string;
+  ctaLabel: string;
+  ctaActionType: 'modal' | 'whatsapp' | 'scroll';
+  ctaHref: string;
+  couponCode: string;
+  imageUrl?: string;
+  published: boolean;
+}
+
+export interface DownloadFileItem {
+  id: string;
+  title: string;
+  description: string;
+  fileUrl: string;
+  fileSize: string;
+  published: boolean;
+}
+
+export interface ExtraMediaLinkItem {
+  id: string;
+  title: string;
+  type: 'image' | 'video';
+  url: string;
+  published: boolean;
+}
+
 export interface PageColors {
   mode: 'light' | 'dark';
   background: string;
@@ -173,9 +218,11 @@ export interface SectionVisibility {
   heroSecondaryCta: boolean;
   heroMetrics: boolean;
   videoSection: boolean;
+  offersSection: boolean;
   featuresSection: boolean;
   artistStory: boolean;
   gallerySection: boolean;
+  downloadsSection: boolean;
   pricingSection: boolean;
   testimonialsSection: boolean;
   sidebarSearch: boolean;
@@ -197,6 +244,9 @@ export interface PageConfig {
   arBodyFont: string;
   enHeadingFont: string;
   enBodyFont: string;
+  headingScale: number;
+  bodyScale: number;
+  sectionOrder: PageSectionKey[];
   brandName: string;
   showBrandText: boolean;
   logoUrl: string;
@@ -222,12 +272,21 @@ export interface PageConfig {
   heroMetrics: { value: string; label: string }[];
   heroMedia: HeroMediaConfig;
   video: VideoShowcaseConfig;
+  offerDisplayMode: OfferDisplayMode;
+  offerMotion: OfferMotionStyle;
+  offerAutoPlay: boolean;
+  offerIntervalSec: number;
+  offersSectionTitle: string;
+  offers: PromoOfferItem[];
   featuresTitle: string;
   features: FeatureItem[];
   artistStoryTitle: string;
   artistStoryText: string;
   galleryTitle: string;
   gallery: GalleryItem[];
+  downloadsTitle: string;
+  downloads: DownloadFileItem[];
+  extraMedia: ExtraMediaLinkItem[];
   pricingTitle: string;
   pricing: PricingPlan[];
   testimonialsTitle: string;

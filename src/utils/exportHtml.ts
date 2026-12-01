@@ -27,6 +27,12 @@ export function generateStandaloneHtml(config: PageConfig): string {
   const cardRadius = config.layoutEngine === 'swiss-grid' ? 0 : config.cardRadius ?? 14;
   const gridGap = config.gridGap ?? 24;
   const rouhThemeId = config.rouhThemeId || 'default';
+  const headingScale = (config.headingScale ?? 100) / 100;
+  const bodyScale = (config.bodyScale ?? 100) / 100;
+
+  const publishedOffers = (config.offers || []).filter((o) => o.published);
+  const publishedDownloads = (config.downloads || []).filter((d) => d.published);
+  const publishedExtraMedia = (config.extraMedia || []).filter((e) => e.published);
 
   const aspectClass =
     parsedVideo.effectiveAspect === '9:16'
@@ -75,11 +81,69 @@ export function generateStandaloneHtml(config: PageConfig): string {
       </header>`
     : '';
 
+  const offersCarouselHtml =
+    visibility.offersSection && publishedOffers.length > 0
+      ? `<section id="offers" style="max-width: 1200px; margin: 0 auto; padding: 48px 24px;">
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; flex-wrap: wrap;">
+            <h2 style="font-family: '${activeHeading}', serif; font-size: calc(1.75rem * ${headingScale}); font-weight: 700; margin: 0;">${escapeHtml(
+              config.offersSectionTitle || (config.language === 'ar' ? 'عروض حصرية' : 'Exclusive Offers')
+            )}</h2>
+            ${
+              publishedOffers.length > 1
+                ? `<div style="display: flex; gap: 8px;">
+                    <button type="button" onclick="rouhShiftOffer(-1)" style="width: 36px; height: 36px; border-radius: 999px; border: 1px solid ${colors.border}; background: ${colors.surface}; color: ${colors.text}; cursor: pointer; font-weight: 700;">‹</button>
+                    <button type="button" onclick="rouhShiftOffer(1)" style="width: 36px; height: 36px; border-radius: 999px; border: 1px solid ${colors.border}; background: ${colors.surface}; color: ${colors.text}; cursor: pointer; font-weight: 700;">›</button>
+                  </div>`
+                : ''
+            }
+          </div>
+          <div id="rouh-offers-track">
+            ${publishedOffers
+              .map(
+                (offer, idx) => `<div class="rouh-offer-slide" data-idx="${idx}" style="display: ${
+                  idx === 0 ? 'flex' : 'none'
+                }; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px; background: ${
+                  colors.surface
+                }; border: 1px solid ${colors.border}; border-radius: ${cardRadius}px; padding: 28px;">
+                  <div style="max-width: 680px;">
+                    <span style="display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; background: ${
+                      colors.accent
+                    }; color: ${colors.accentText}; margin-bottom: 10px;">${escapeHtml(
+                  offer.badge
+                )} · ${escapeHtml(offer.rewardHighlight)}</span>
+                    <h3 style="margin: 0 0 8px 0; font-family: '${activeHeading}', serif; font-size: calc(1.45rem * ${headingScale});">${escapeHtml(
+                  offer.headline
+                )}</h3>
+                    <p style="margin: 0; color: ${colors.mutedText};">${escapeHtml(
+                  offer.description
+                )}</p>
+                  </div>
+                  <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+                    ${
+                      offer.couponCode
+                        ? `<code style="padding: 8px 14px; border-radius: 8px; border: 1px dashed ${colors.accent}; font-weight: 700; font-size: 0.9rem;">${escapeHtml(
+                            offer.couponCode
+                          )}</code>`
+                        : ''
+                    }
+                    <button type="button" onclick="rouhOpenClaimModal(${idx})" style="background: ${
+                  colors.accent
+                }; color: ${colors.accentText}; border: 0; padding: 12px 24px; border-radius: 10px; font-weight: 700; cursor: pointer;">${escapeHtml(
+                  offer.ctaLabel
+                )}</button>
+                  </div>
+                </div>`
+              )
+              .join('')}
+          </div>
+        </section>`
+      : '';
+
   const videoHtml =
     visibility.videoSection && video.enabled
       ? `<section id="video" style="max-width: 1200px; margin: 0 auto; padding: 64px 24px;">
           <div style="margin-bottom: 28px;">
-            <h2 style="font-family: '${activeHeading}', serif; font-size: 2rem; font-weight: 700; margin: 0 0 8px 0;">${escapeHtml(
+            <h2 style="font-family: '${activeHeading}', serif; font-size: calc(2rem * ${headingScale}); font-weight: 700; margin: 0 0 8px 0;">${escapeHtml(
               video.sectionTitle
             )}</h2>
             <p style="color: ${colors.mutedText}; margin: 0;">${escapeHtml(video.sectionSubtitle)}</p>
@@ -87,19 +151,74 @@ export function generateStandaloneHtml(config: PageConfig): string {
           <div style="${aspectClass} border-radius: ${cardRadius}px; overflow: hidden; border: 1px solid ${colors.border}; background: #09090b; position: relative;">
             ${
               parsedVideo.embedUrl
-                ? `<iframe src="${escapeHtml(
-                    parsedVideo.embedUrl
-                  )}" style="width: 100%; height: 100%; border: 0;" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`
+                ? parsedVideo.platform === 'direct-file'
+                  ? `<video src="${escapeHtml(parsedVideo.embedUrl)}" controls playsinline style="width: 100%; height: 100%; object-fit: cover;"></video>`
+                  : `<iframe src="${escapeHtml(
+                      parsedVideo.embedUrl
+                    )}" style="width: 100%; height: 100%; border: 0;" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`
                 : `<div style="width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; color: #fff; padding: 24px; text-align: center;">Embedded Showcase Player</div>`
             }
           </div>
         </section>`
       : '';
 
+  const featuresHtml =
+    visibility.featuresSection
+      ? `<section id="features" style="max-width: 1200px; margin: 0 auto; padding: 64px 24px;">
+          <h2 style="font-family: '${activeHeading}', serif; font-size: calc(2rem * ${headingScale}); font-weight: 700; margin: 0 0 32px 0;">${escapeHtml(
+            config.featuresTitle
+          )}</h2>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px;">
+            ${config.features
+              .map(
+                (f) => `<div style="background: ${colors.surface}; border: 1px solid ${colors.border}; border-radius: ${cardRadius}px; padding: 24px;">
+                  <div style="font-size: 0.85rem; color: ${colors.accent}; font-weight: 700; margin-bottom: 8px;">${escapeHtml(
+                  f.index
+                )}</div>
+                  <h3 style="margin: 0 0 8px 0; font-size: 1.15rem; font-family: '${activeHeading}', serif;">${escapeHtml(f.title)}</h3>
+                  <p style="margin: 0; color: ${colors.mutedText}; font-size: 0.95rem;">${escapeHtml(
+                  f.description
+                )}</p>
+                </div>`
+              )
+              .join('')}
+          </div>
+        </section>`
+      : '';
+
+  const extraMediaHtml =
+    publishedExtraMedia.length > 0
+      ? `<div style="margin-top: 32px; display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: ${gridGap}px;">
+          ${publishedExtraMedia
+            .map((em) => {
+              if (em.type === 'video') {
+                const p = parseSmartVideoUrl(em.url, 'auto', 'click', true);
+                return `<div style="background: ${colors.surface}; border: 1px solid ${colors.border}; border-radius: ${cardRadius}px; overflow: hidden;">
+                  <div style="aspect-ratio: 16/9; background: #09090b;">
+                    ${
+                      p.embedUrl
+                        ? p.platform === 'direct-file'
+                          ? `<video src="${escapeHtml(p.embedUrl)}" controls playsinline style="width:100%;height:100%;object-fit:cover;"></video>`
+                          : `<iframe src="${escapeHtml(p.embedUrl)}" style="width:100%;height:100%;border:0;" allowfullscreen></iframe>`
+                        : ''
+                    }
+                  </div>
+                  <div style="padding: 14px; font-weight: 600;">${escapeHtml(em.title)}</div>
+                </div>`;
+              }
+              return `<div style="background: ${colors.surface}; border: 1px solid ${colors.border}; border-radius: ${cardRadius}px; overflow: hidden;">
+                <img src="${escapeHtml(em.url)}" alt="${escapeHtml(em.title)}" style="width:100%;aspect-ratio:4/3;object-fit:cover;display:block;" />
+                <div style="padding: 14px; font-weight: 600;">${escapeHtml(em.title)}</div>
+              </div>`;
+            })
+            .join('')}
+        </div>`
+      : '';
+
   const galleryHtml =
-    visibility.gallerySection && config.gallery.length > 0
+    visibility.gallerySection && (config.gallery.length > 0 || publishedExtraMedia.length > 0)
       ? `<section id="gallery" style="max-width: 1200px; margin: 0 auto; padding: 64px 24px;">
-          <h2 style="font-family: '${activeHeading}', serif; font-size: 2rem; font-weight: 700; margin: 0 0 24px 0;">${escapeHtml(
+          <h2 style="font-family: '${activeHeading}', serif; font-size: calc(2rem * ${headingScale}); font-weight: 700; margin: 0 0 24px 0;">${escapeHtml(
             config.galleryTitle
           )}</h2>
           ${
@@ -162,13 +281,41 @@ export function generateStandaloneHtml(config: PageConfig): string {
               })
               .join('')}
           </div>
+          ${extraMediaHtml}
+        </section>`
+      : '';
+
+  const downloadsHtml =
+    visibility.downloadsSection && publishedDownloads.length > 0
+      ? `<section id="downloads" style="max-width: 1200px; margin: 0 auto; padding: 64px 24px;">
+          <h2 style="font-family: '${activeHeading}', serif; font-size: calc(2rem * ${headingScale}); font-weight: 700; margin: 0 0 28px 0;">${escapeHtml(
+            config.downloadsTitle
+          )}</h2>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px;">
+            ${publishedDownloads
+              .map(
+                (pdf) => `<div style="background: ${colors.surface}; border: 1px solid ${colors.border}; border-radius: ${cardRadius}px; padding: 22px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px;">
+                  <div>
+                    <div style="font-size: 0.75rem; font-weight: 700; color: ${colors.accent}; margin-bottom: 6px;">PDF · ${escapeHtml(pdf.fileSize)}</div>
+                    <h3 style="margin: 0 0 6px 0; font-family: '${activeHeading}', serif; font-size: 1.15rem;">${escapeHtml(pdf.title)}</h3>
+                    <p style="margin: 0; color: ${colors.mutedText}; font-size: 0.9rem;">${escapeHtml(pdf.description)}</p>
+                  </div>
+                  <a href="${
+                    pdf.fileUrl.startsWith('sample://') ? '#' : escapeHtml(pdf.fileUrl)
+                  }" download="${escapeHtml(pdf.title)}.pdf" style="display: inline-block; text-align: center; background: ${colors.accent}; color: ${colors.accentText}; padding: 10px 18px; border-radius: 10px; text-decoration: none; font-weight: 600; font-size: 0.9rem;">${
+                    config.language === 'ar' ? 'تحميل ملف PDF' : 'Download PDF'
+                  }</a>
+                </div>`
+              )
+              .join('')}
+          </div>
         </section>`
       : '';
 
   const pricingHtml =
     visibility.pricingSection && config.pricing.length > 0
       ? `<section id="pricing" style="max-width: 1200px; margin: 0 auto; padding: 64px 24px;">
-          <h2 style="font-family: '${activeHeading}', serif; font-size: 2rem; font-weight: 700; margin: 0 0 32px 0;">${escapeHtml(
+          <h2 style="font-family: '${activeHeading}', serif; font-size: calc(2rem * ${headingScale}); font-weight: 700; margin: 0 0 32px 0;">${escapeHtml(
             config.pricingTitle
           )}</h2>
           <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px;">
@@ -200,7 +347,7 @@ export function generateStandaloneHtml(config: PageConfig): string {
   const testimonialsHtml =
     visibility.testimonialsSection && config.testimonials.length > 0
       ? `<section id="testimonials" style="max-width: 1200px; margin: 0 auto; padding: 64px 24px;">
-          <h2 style="font-family: '${activeHeading}', serif; font-size: 2rem; font-weight: 700; margin: 0 0 32px 0;">${escapeHtml(
+          <h2 style="font-family: '${activeHeading}', serif; font-size: calc(2rem * ${headingScale}); font-weight: 700; margin: 0 0 32px 0;">${escapeHtml(
             config.testimonialsTitle
           )}</h2>
           <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px;">
@@ -217,6 +364,24 @@ export function generateStandaloneHtml(config: PageConfig): string {
           </div>
         </section>`
       : '';
+
+  const sectionHtmlMap: Record<string, string> = {
+    offers: offersCarouselHtml,
+    video: videoHtml,
+    features: featuresHtml,
+    gallery: galleryHtml,
+    downloads: downloadsHtml,
+    pricing: pricingHtml,
+    testimonials: testimonialsHtml,
+  };
+
+  const orderedSectionsHtml = (
+    config.sectionOrder && config.sectionOrder.length > 0
+      ? config.sectionOrder
+      : ['offers', 'video', 'features', 'gallery', 'downloads', 'pricing', 'testimonials']
+  )
+    .map((key) => sectionHtmlMap[key] || '')
+    .join('\n');
 
   return `<!doctype html>
 <html lang="${config.language}" dir="${config.direction}" data-theme="${escapeHtml(rouhThemeId)}" data-typography="${config.typographyPersona}" data-layout="${escapeHtml(storeLayout)}">
@@ -241,13 +406,22 @@ export function generateStandaloneHtml(config: PageConfig): string {
       --border-color: ${colors.border};
       --card-radius: ${cardRadius}px;
       --grid-gap: ${gridGap}px;
+      --heading-scale: ${headingScale};
+      --body-scale: ${bodyScale};
     }
     * { box-sizing: border-box; }
+    html, body {
+      overscroll-behavior-x: none;
+      overscroll-behavior-y: contain;
+      touch-action: pan-y;
+      overflow-x: clip;
+    }
     body {
       margin: 0;
       background: var(--bg-main);
       color: var(--text-primary);
       font-family: '${activeBody}', sans-serif;
+      font-size: calc(1rem * var(--body-scale, 1));
       line-height: 1.65;
     }
     [data-layout="grid"] .rouh-gallery-container {
@@ -337,7 +511,7 @@ export function generateStandaloneHtml(config: PageConfig): string {
               )}</p>`
             : ''
         }
-        <h1 style="font-family: '${activeHeading}', serif; font-size: clamp(2rem, 4vw, 3.5rem); font-weight: 800; line-height: 1.2; max-width: 780px; margin: 0 0 18px 0;">${escapeHtml(
+        <h1 style="font-family: '${activeHeading}', serif; font-size: calc(clamp(2rem, 4vw, 3.5rem) * ${headingScale}); font-weight: 800; line-height: 1.2; max-width: 780px; margin: 0 0 18px 0;">${escapeHtml(
           config.heroTitle
         )}</h1>
         ${
@@ -366,36 +540,7 @@ export function generateStandaloneHtml(config: PageConfig): string {
       </div>
     </section>
 
-    ${videoHtml}
-
-    ${
-      visibility.featuresSection
-        ? `<section id="features" style="max-width: 1200px; margin: 0 auto; padding: 64px 24px;">
-            <h2 style="font-family: '${activeHeading}', serif; font-size: 2rem; font-weight: 700; margin: 0 0 32px 0;">${escapeHtml(
-              config.featuresTitle
-            )}</h2>
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px;">
-              ${config.features
-                .map(
-                  (f) => `<div style="background: ${colors.surface}; border: 1px solid ${colors.border}; border-radius: ${cardRadius}px; padding: 24px;">
-                    <div style="font-size: 0.85rem; color: ${colors.accent}; font-weight: 700; margin-bottom: 8px;">${escapeHtml(
-                    f.index
-                  )}</div>
-                    <h3 style="margin: 0 0 8px 0; font-size: 1.15rem; font-family: '${activeHeading}', serif;">${escapeHtml(f.title)}</h3>
-                    <p style="margin: 0; color: ${colors.mutedText}; font-size: 0.95rem;">${escapeHtml(
-                    f.description
-                  )}</p>
-                  </div>`
-                )
-                .join('')}
-            </div>
-          </section>`
-        : ''
-    }
-
-    ${galleryHtml}
-    ${pricingHtml}
-    ${testimonialsHtml}
+    ${orderedSectionsHtml}
   </main>
 
   ${
@@ -430,6 +575,27 @@ export function generateStandaloneHtml(config: PageConfig): string {
         }</a>`
       : ''
   }
+
+  <script>
+    (function () {
+      var slides = document.querySelectorAll('.rouh-offer-slide');
+      var idx = 0;
+      window.rouhShiftOffer = function (delta) {
+        if (!slides.length) return;
+        slides[idx].style.display = 'none';
+        idx = (idx + delta + slides.length) % slides.length;
+        slides[idx].style.display = 'flex';
+      };
+      window.rouhOpenClaimModal = function (i) {
+        var el = slides[i];
+        if (!el) return;
+        var code = el.querySelector('code');
+        if (code && navigator.clipboard) {
+          navigator.clipboard.writeText(code.textContent || '');
+        }
+      };
+    })();
+  </script>
 </body>
 </html>`;
 }

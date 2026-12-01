@@ -12,8 +12,37 @@ import { StudioEditor } from './components/StudioEditor';
 import { ThemeStore } from './components/ThemeStore';
 import { TopBar, WorkspaceTab } from './components/TopBar';
 import { UI_COPY } from './data/i18n';
-import { switchConfigLanguage, THEME_PRESETS, toggleConfigLightDark } from './data/themes';
-import { PageConfig, ThemePreset, UiLanguage, UiThemeMode } from './types/studio';
+import {
+  applyRouh35Theme,
+  applyRouh50Palette,
+  pickAccessibleText,
+  ROUH_50_PALETTES,
+} from './data/colorLibraries';
+import {
+  applyRouhColorTheme,
+  applyTypographyPersona,
+  switchConfigLanguage,
+  THEME_PRESETS,
+  toggleConfigLightDark,
+} from './data/themes';
+import {
+  PageConfig,
+  StoreLayoutMode,
+  ThemePreset,
+  TypographyPersona,
+  UiLanguage,
+  UiThemeMode,
+} from './types/studio';
+
+declare global {
+  interface Window {
+    RouhControlStudio?: {
+      loadFromDatabase: (jsonOrObj: string | Record<string, unknown>) => void;
+      saveToDatabase: () => string;
+      getState: () => Record<string, unknown>;
+    };
+  }
+}
 
 const STORAGE_CONFIG_KEY = 'tiraz_studio_active_config_v2';
 const STORAGE_UI_LANG_KEY = 'store_lang';
@@ -28,6 +57,15 @@ function mergeWithDefaults(raw: Partial<PageConfig>): PageConfig {
     storeLayout: raw.storeLayout || base.storeLayout || 'grid',
     cardRadius: typeof raw.cardRadius === 'number' ? raw.cardRadius : base.cardRadius ?? 14,
     gridGap: typeof raw.gridGap === 'number' ? raw.gridGap : base.gridGap ?? 24,
+    headingScale: typeof raw.headingScale === 'number' ? raw.headingScale : base.headingScale ?? 100,
+    bodyScale: typeof raw.bodyScale === 'number' ? raw.bodyScale : base.bodyScale ?? 100,
+    sectionOrder:
+      Array.isArray(raw.sectionOrder) && raw.sectionOrder.length > 0
+        ? raw.sectionOrder
+        : base.sectionOrder,
+    offers: Array.isArray(raw.offers) ? raw.offers : base.offers,
+    downloads: Array.isArray(raw.downloads) ? raw.downloads : base.downloads,
+    extraMedia: Array.isArray(raw.extraMedia) ? raw.extraMedia : base.extraMedia,
     colors: { ...base.colors, ...(raw.colors || {}) },
     heroMedia: { ...base.heroMedia, ...(raw.heroMedia || {}) },
     video: { ...base.video, ...(raw.video || {}) },
@@ -84,6 +122,102 @@ export default function App() {
     } catch {
       // ignore storage quota errors
     }
+
+    const toVendorPayload = () => ({
+      theme: config.rouhThemeId || 'aswan-clay',
+      typography: config.typographyPersona || 'heritage',
+      layout: config.storeLayout || 'grid',
+      borderRadius: `${config.cardRadius ?? 14}px`,
+      gridGap: `${config.gridGap ?? 24}px`,
+      headingScale: config.headingScale ?? 100,
+      bodyScale: config.bodyScale ?? 100,
+      offerDisplayMode: config.offerDisplayMode,
+      sectionOrder: config.sectionOrder,
+      accentColor: config.colors.accent,
+      showArtistStory: config.visibility.artistStory,
+      lang: config.language,
+    });
+
+    window.RouhControlStudio = {
+      getState: toVendorPayload,
+      saveToDatabase: () => JSON.stringify(toVendorPayload()),
+      loadFromDatabase: (rawInput) => {
+        try {
+          const parsed =
+            typeof rawInput === 'string'
+              ? (JSON.parse(rawInput) as Record<string, unknown>)
+              : rawInput;
+          if (!parsed || typeof parsed !== 'object') return;
+
+          setConfig((prev) => {
+            let next = { ...prev };
+            const themeKey = (parsed.theme || parsed.rouhThemeId) as string | undefined;
+            if (themeKey) {
+              if (ROUH_50_PALETTES.some((p) => p.id === themeKey)) {
+                next = applyRouh50Palette(next, themeKey);
+              } else {
+                const as35 = applyRouh35Theme(next, themeKey);
+                next =
+                  as35 !== next
+                    ? as35
+                    : applyRouhColorTheme(next, themeKey);
+              }
+            }
+            const typo = (parsed.typography || parsed.typographyPersona) as
+              | TypographyPersona
+              | undefined;
+            if (typo) {
+              next = applyTypographyPersona(next, typo);
+            }
+            const lay = (parsed.layout || parsed.storeLayout) as StoreLayoutMode | undefined;
+            if (lay && ['grid', 'masonry', 'editorial', 'bento'].includes(lay)) {
+              next = { ...next, storeLayout: lay };
+            }
+            const rawRadius = parsed.borderRadius ?? parsed.cardRadius;
+            if (typeof rawRadius === 'number') {
+              next = { ...next, cardRadius: rawRadius };
+            } else if (typeof rawRadius === 'string' && parseInt(rawRadius, 10) >= 0) {
+              next = { ...next, cardRadius: parseInt(rawRadius, 10) };
+            }
+            const rawGap = parsed.gridGap;
+            if (typeof rawGap === 'number') {
+              next = { ...next, gridGap: rawGap };
+            } else if (typeof rawGap === 'string' && parseInt(rawGap, 10) >= 0) {
+              next = { ...next, gridGap: parseInt(rawGap, 10) };
+            }
+            if (typeof parsed.headingScale === 'number') {
+              next = { ...next, headingScale: parsed.headingScale };
+            }
+            if (typeof parsed.bodyScale === 'number') {
+              next = { ...next, bodyScale: parsed.bodyScale };
+            }
+            if (typeof parsed.accentColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(parsed.accentColor)) {
+              next = {
+                ...next,
+                colors: {
+                  ...next.colors,
+                  accent: parsed.accentColor,
+                  accentText: pickAccessibleText(parsed.accentColor, '#FFFFFF', '#111111'),
+                },
+              };
+            }
+            if (typeof parsed.showArtistStory === 'boolean') {
+              next = {
+                ...next,
+                visibility: { ...next.visibility, artistStory: parsed.showArtistStory },
+              };
+            }
+            const lang = (parsed.lang || parsed.language) as 'ar' | 'en' | undefined;
+            if (lang === 'ar' || lang === 'en') {
+              next = switchConfigLanguage(next, lang);
+            }
+            return next;
+          });
+        } catch {
+          // ignore malformed external JSON
+        }
+      },
+    };
   }, [config]);
 
   const handleToggleUiLang = () => {
@@ -124,7 +258,7 @@ export default function App() {
   return (
     <>
       {activeTab === 'preview' ? (
-        <div className="relative min-h-screen">
+        <div className="overscroll-x-none touch-pan-y relative min-h-screen overflow-x-clip">
           <LandingRenderer config={config} />
 
           <RouhQuickPanel

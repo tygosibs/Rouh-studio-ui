@@ -53,7 +53,7 @@ export function parseSmartVideoUrl(
     };
   }
 
-  // 1. YouTube Shorts / Stories
+  // 1. YouTube Shorts / Stories / Live
   const ytShortsMatch = url.match(/youtube\.com\/shorts\/([a-zA-Z0-9_-]{6,})/);
   if (ytShortsMatch) {
     videoId = ytShortsMatch[1];
@@ -63,10 +63,10 @@ export function parseSmartVideoUrl(
     embedUrl = `https://www.youtube-nocookie.com/embed/${videoId}?rel=0&modestbranding=1&playsinline=1&loop=1&playlist=${videoId}&autoplay=${shouldAutoplay ? 1 : 0}`;
   }
 
-  // 2. YouTube Standard
+  // 2. YouTube Standard & Live
   if (!embedUrl) {
     const ytMatch = url.match(
-      /(?:youtube\.com\/(?:watch\?v=|embed\/|v\/)|youtu\.be\/)([a-zA-Z0-9_-]{6,})/
+      /(?:youtube\.com\/(?:watch\?v=|embed\/|v\/|live\/)|youtu\.be\/)([a-zA-Z0-9_-]{6,})/
     );
     if (ytMatch) {
       videoId = ytMatch[1];
@@ -77,16 +77,15 @@ export function parseSmartVideoUrl(
     }
   }
 
-  // 3. TikTok Single Video Isolation (strips feed & blocks side arrows)
+  // 3. TikTok Single Video Isolation (official player/v1 strips prev/next feed arrows)
   if (!embedUrl && /tiktok\.com/i.test(url)) {
     const ttMatch = url.match(/video\/(\d+)/);
     videoId = ttMatch ? ttMatch[1] : null;
     platform = 'tiktok';
-    platformLabel = 'تيك توك منفرد';
+    platformLabel = 'تيك توك منفرد بدون أسهم';
     detectedAspect = '9:16';
     if (videoId) {
-      // v2 player with controls=1 and isolated single-video container prevents browsing prev/next videos
-      embedUrl = `https://www.tiktok.com/embed/v2/${videoId}?lang=ar&controls=1&progress_bar=1&volume_control=1&fullscreen_button=1&timestamp=0&autoplay=${shouldAutoplay ? 1 : 0}`;
+      embedUrl = `https://www.tiktok.com/player/v1/${videoId}?music_info=0&description=0&rel=0&controls=1&progress_bar=1&volume_control=1&fullscreen_button=1&timestamp=0&loop=0&autoplay=${shouldAutoplay ? 1 : 0}`;
     }
   }
 

@@ -269,7 +269,7 @@ export const QrStudioCard: React.FC<QrStudioCardProps> = ({
                 {printTagLabel}
               </p>
               <h3
-                className="mt-1 text-base font-extrabold text-stone-900"
+                className="tiraz-heading mt-1 text-base font-extrabold text-stone-900"
                 style={{ fontFamily: `'${headingFont}', sans-serif` }}
               >
                 {config.brandName}

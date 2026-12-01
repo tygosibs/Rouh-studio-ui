@@ -23,14 +23,22 @@ export function generateStandaloneHtml(config: PageConfig): string {
 
   const activeHeading =
     config.direction === 'rtl' ? config.arHeadingFont : config.enHeadingFont;
-  const activeBody =
-    config.direction === 'rtl' ? config.arBodyFont : config.enBodyFont;
+  const activeHeadingStack =
+    config.direction === 'rtl'
+      ? `'${config.arHeadingFont}', '${config.enHeadingFont}', serif`
+      : `'${config.enHeadingFont}', '${config.arHeadingFont}', serif`;
+  const activeBodyStack =
+    config.direction === 'rtl'
+      ? `'${config.arBodyFont}', '${config.enBodyFont}', sans-serif`
+      : `'${config.enBodyFont}', '${config.arBodyFont}', sans-serif`;
   const storeLayout = config.storeLayout || 'grid';
   const cardRadius = config.layoutEngine === 'swiss-grid' ? 0 : config.cardRadius ?? 14;
   const gridGap = config.gridGap ?? 24;
   const rouhThemeId = config.rouhThemeId || 'default';
   const headingScale = (config.headingScale ?? 100) / 100;
   const bodyScale = (config.bodyScale ?? 100) / 100;
+  const headingWeight = config.headingWeight ?? 700;
+  const bodyWeight = config.bodyWeight ?? 400;
   const motionStyle = config.motionStyle || 'none';
   const tilt3D = Boolean(config.tilt3D);
   const shineEffect = Boolean(config.shineEffect);
@@ -697,13 +705,13 @@ export function generateStandaloneHtml(config: PageConfig): string {
   <title>${escapeHtml(config.brandName)} — ${escapeHtml(config.heroTitle)}</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@300;400;600;700&family=Amiri:ital,wght@0,400;0,700;1,400&family=Aref+Ruqaa:wght@400;700&family=Cairo:wght@400;600;700&family=Caveat:wght@500;700&family=Cormorant+Garamond:ital,wght@0,500;0,700;1,400&family=DM+Sans:wght@400;500;700&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=IBM+Plex+Sans:wght@300;400;500;600;700&family=Lemonada:wght@400;600;700&family=Playfair+Display:ital,wght@0,500;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Readex+Pro:wght@300;400;600;700&family=Syne:wght@500;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@300;400;500;600;700;800&family=Amiri:ital,wght@0,400;0,700;1,400&family=Aref+Ruqaa:wght@400;700&family=Cairo:wght@300;400;500;600;700;800&family=Caveat:wght@400;500;600;700&family=Changa:wght@300;400;500;600;700;800&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&family=DM+Sans:wght@300;400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=IBM+Plex+Sans:wght@300;400;500;600;700&family=Lemonada:wght@300;400;500;600;700&family=Noto+Kufi+Arabic:wght@300;400;500;600;700;800&family=Noto+Naskh+Arabic:wght@400;500;600;700&family=Outfit:wght@300;400;500;600;700;800&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Readex+Pro:wght@300;400;500;600;700&family=Syne:wght@400;500;600;700;800&family=Tajawal:wght@300;400;500;700;800&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --font-ar-heading: '${config.arHeadingFont}', serif;
-      --font-ar-body: '${config.arBodyFont}', sans-serif;
-      --font-en-heading: '${config.enHeadingFont}', serif;
-      --font-en-body: '${config.enBodyFont}', sans-serif;
+      --font-ar-heading: '${config.arHeadingFont}', '${config.enHeadingFont}', serif;
+      --font-ar-body: '${config.arBodyFont}', '${config.enBodyFont}', sans-serif;
+      --font-en-heading: '${config.enHeadingFont}', '${config.arHeadingFont}', serif;
+      --font-en-body: '${config.enBodyFont}', '${config.arBodyFont}', sans-serif;
       --bg-main: ${colors.background};
       --bg-card: ${colors.surface};
       --text-primary: ${colors.text};
@@ -714,6 +722,8 @@ export function generateStandaloneHtml(config: PageConfig): string {
       --grid-gap: ${gridGap}px;
       --heading-scale: ${headingScale};
       --body-scale: ${bodyScale};
+      --heading-weight: ${headingWeight};
+      --body-weight: ${bodyWeight};
     }
     * { box-sizing: border-box; }
     html { scroll-behavior: ${smoothScroll ? 'smooth' : 'auto'}; }
@@ -727,9 +737,14 @@ export function generateStandaloneHtml(config: PageConfig): string {
       margin: 0;
       background: var(--bg-main);
       color: var(--text-primary);
-      font-family: '${activeBody}', sans-serif;
+      font-family: ${activeBodyStack};
+      font-weight: var(--body-weight, 400);
       font-size: calc(1rem * var(--body-scale, 1));
       line-height: 1.65;
+    }
+    h1, h2, h3, h4, .tiraz-heading {
+      font-family: ${activeHeadingStack} !important;
+      font-weight: var(--heading-weight, 700) !important;
     }
     .rouh-marquee-wrapper {
       overflow: hidden;

@@ -121,27 +121,205 @@ export const TYPOGRAPHY_PERSONAS: TypographyPersonaSpec[] = [
   },
 ];
 
-export const ALL_AR_FONTS = [
-  { id: 'Amiri', label: 'Amiri (أميري — تراثي فاخر)' },
-  { id: 'IBM Plex Sans Arabic', label: 'IBM Plex Sans Arabic (هندسي متوازن)' },
-  { id: 'Alexandria', label: 'Alexandria (الإسكندرية — عصري)' },
-  { id: 'Cairo', label: 'Cairo (القاهرة — عناوين قوية)' },
-  { id: 'Readex Pro', label: 'Readex Pro (حديث واضح)' },
-  { id: 'Aref Ruqaa', label: 'Aref Ruqaa (رقعة فنية دافئة)' },
-  { id: 'Lemonada', label: 'Lemonada (إبداعي شبابي)' },
-  { id: 'Tajawal', label: 'Tajawal (تجول — سهل القراءة)' },
-  { id: 'Changa', label: 'Changa (تشانجا — هندسي بارز)' },
+export interface FontOptionSpec {
+  id: string;
+  label: string;
+  nameAr: string;
+  nameEn: string;
+  tagAr: string;
+  tagEn: string;
+  sample: string;
+}
+
+export const ALL_AR_FONTS: FontOptionSpec[] = [
+  {
+    id: 'Cairo',
+    label: 'Cairo (القاهرة — عناوين قوية)',
+    nameAr: 'القاهرة (Cairo)',
+    nameEn: 'Cairo',
+    tagAr: 'عصري متعدد الأوزان',
+    tagEn: 'Geometric Bold',
+    sample: 'حِرفة تجمع الأصالة بالوضوح المعاصر',
+  },
+  {
+    id: 'IBM Plex Sans Arabic',
+    label: 'IBM Plex Sans Arabic (هندسي متوازن)',
+    nameAr: 'آي بي إم بليكس عربي',
+    nameEn: 'IBM Plex Sans Arabic',
+    tagAr: 'معماري صافي',
+    tagEn: 'Balanced Neo-Grotesk',
+    sample: 'وضوح هندسي مثالي للقراءة والواجهات',
+  },
+  {
+    id: 'Amiri',
+    label: 'Amiri (أميري — تراثي فاخر)',
+    nameAr: 'أميري (Amiri)',
+    nameEn: 'Amiri',
+    tagAr: 'نسخ تراثي كلاسيكي',
+    tagEn: 'Heritage Editorial Naskh',
+    sample: 'جمال الحرف العربي في أبهى صوره',
+  },
+  {
+    id: 'Noto Kufi Arabic',
+    label: 'Noto Kufi Arabic (كوفي حديث)',
+    nameAr: 'نوتو كوفي عربي',
+    nameEn: 'Noto Kufi Arabic',
+    tagAr: 'كوفي معاصر',
+    tagEn: 'Modern Kufi',
+    sample: 'خط كوفي متوازن للعلامات والمتاجر',
+  },
+  {
+    id: 'Noto Naskh Arabic',
+    label: 'Noto Naskh Arabic (نسخ أنيق)',
+    nameAr: 'نوتو نسخ عربي',
+    nameEn: 'Noto Naskh Arabic',
+    tagAr: 'نسخ مقروء مريح',
+    tagEn: 'Classic Readable Naskh',
+    sample: 'قراءة مريحة وأنيقة للنصوص الطويلة',
+  },
+  {
+    id: 'Alexandria',
+    label: 'Alexandria (الإسكندرية — عصري)',
+    nameAr: 'الإسكندرية (Alexandria)',
+    nameEn: 'Alexandria',
+    tagAr: 'هندسي ناعم',
+    tagEn: 'Clean Egyptian Geometric',
+    sample: 'أناقة معاصرة بروح مصرية أصيلة',
+  },
+  {
+    id: 'Readex Pro',
+    label: 'Readex Pro (حديث واضح)',
+    nameAr: 'ريدكس برو (Readex Pro)',
+    nameEn: 'Readex Pro',
+    tagAr: 'مريح للعين',
+    tagEn: 'High-Legibility Modern',
+    sample: 'تفاصيل واضحة وسلسة على كل الشاشات',
+  },
+  {
+    id: 'Tajawal',
+    label: 'Tajawal (تجول — سهل القراءة)',
+    nameAr: 'تجول (Tajawal)',
+    nameEn: 'Tajawal',
+    tagAr: 'خفيف وهادئ',
+    tagEn: 'Friendly Minimal',
+    sample: 'بساطة ومرونة تناسب كل المنتجات',
+  },
+  {
+    id: 'Changa',
+    label: 'Changa (تشانجا — هندسي بارز)',
+    nameAr: 'تشانجا (Changa)',
+    nameEn: 'Changa',
+    tagAr: 'مربع بارز',
+    tagEn: 'Architectural Display',
+    sample: 'عناوين بارزة وحضور قوي للمنتجات',
+  },
+  {
+    id: 'Aref Ruqaa',
+    label: 'Aref Ruqaa (رقعة فنية دافئة)',
+    nameAr: 'عارف رقعة (Aref Ruqaa)',
+    nameEn: 'Aref Ruqaa',
+    tagAr: 'خط رقعة يدوي',
+    tagEn: 'Handwritten Ruqaa',
+    sample: 'لمسة يدوية دافئة من إبداع الحرفي',
+  },
+  {
+    id: 'Lemonada',
+    label: 'Lemonada (إبداعي شبابي)',
+    nameAr: 'ليمونادة (Lemonada)',
+    nameEn: 'Lemonada',
+    tagAr: 'حر ومرح',
+    tagEn: 'Playful Expressive',
+    sample: 'انطلاقة فنية حرة بروح متجددة',
+  },
 ];
 
-export const ALL_EN_FONTS = [
-  { id: 'Playfair Display', label: 'Playfair Display (Luxury Serif)' },
-  { id: 'Cormorant Garamond', label: 'Cormorant Garamond (Editorial Heritage)' },
-  { id: 'IBM Plex Sans', label: 'IBM Plex Sans (Balanced Neo-Grotesk)' },
-  { id: 'Plus Jakarta Sans', label: 'Plus Jakarta Sans (Modern Geometric)' },
-  { id: 'DM Sans', label: 'DM Sans (Clean Minimal)' },
-  { id: 'Caveat', label: 'Caveat (Handcrafted Script)' },
-  { id: 'Syne', label: 'Syne (Bold Artistic)' },
-  { id: 'Outfit', label: 'Outfit (Precision Tech)' },
+export const ALL_EN_FONTS: FontOptionSpec[] = [
+  {
+    id: 'Playfair Display',
+    label: 'Playfair Display (Luxury Serif)',
+    nameAr: 'بلايفير ديسبلاي',
+    nameEn: 'Playfair Display',
+    tagAr: 'سيريف فاخر',
+    tagEn: 'Luxury Editorial Serif',
+    sample: 'Curated editions of timeless craft',
+  },
+  {
+    id: 'Cormorant Garamond',
+    label: 'Cormorant Garamond (Editorial Heritage)',
+    nameAr: 'كورمورانت غاراموند',
+    nameEn: 'Cormorant Garamond',
+    tagAr: 'كلاسيكي راقي',
+    tagEn: 'Heritage Gallery Serif',
+    sample: 'Artisan heritage sculpted in detail',
+  },
+  {
+    id: 'Plus Jakarta Sans',
+    label: 'Plus Jakarta Sans (Modern Geometric)',
+    nameAr: 'بلس جاكارتا سانس',
+    nameEn: 'Plus Jakarta Sans',
+    tagAr: 'هندسي عصري',
+    tagEn: 'Modern Geometric',
+    sample: 'Clean lines built for contemporary brands',
+  },
+  {
+    id: 'IBM Plex Sans',
+    label: 'IBM Plex Sans (Balanced Neo-Grotesk)',
+    nameAr: 'آي بي إم بليكس سانس',
+    nameEn: 'IBM Plex Sans',
+    tagAr: 'متوازن واحترافي',
+    tagEn: 'Balanced Neo-Grotesk',
+    sample: 'Structured rhythm across every screen',
+  },
+  {
+    id: 'DM Sans',
+    label: 'DM Sans (Clean Minimal)',
+    nameAr: 'دي إم سانس',
+    nameEn: 'DM Sans',
+    tagAr: 'نظيف ومباشر',
+    tagEn: 'Crisp Minimal Sans',
+    sample: 'Minimal clarity with effortless poise',
+  },
+  {
+    id: 'Outfit',
+    label: 'Outfit (Precision Tech)',
+    nameAr: 'أوتفيت',
+    nameEn: 'Outfit',
+    tagAr: 'تقني دقيق',
+    tagEn: 'Geometric Tech',
+    sample: 'Bold precision for modern storefronts',
+  },
+  {
+    id: 'Syne',
+    label: 'Syne (Bold Artistic)',
+    nameAr: 'ساين',
+    nameEn: 'Syne',
+    tagAr: 'فني عريض',
+    tagEn: 'Avant-Garde Display',
+    sample: 'Expressive studio titles that stand out',
+  },
+  {
+    id: 'Caveat',
+    label: 'Caveat (Handcrafted Script)',
+    nameAr: 'كافيات',
+    nameEn: 'Caveat',
+    tagAr: 'كتابة يدوية',
+    tagEn: 'Handcrafted Script',
+    sample: 'Signed slowly by the maker’s hand',
+  },
+];
+
+export const FONT_WEIGHT_OPTIONS: {
+  value: number;
+  labelAr: string;
+  labelEn: string;
+  forBody?: boolean;
+}[] = [
+  { value: 300, labelAr: 'رفيع', labelEn: 'Light', forBody: true },
+  { value: 400, labelAr: 'عادي', labelEn: 'Regular', forBody: true },
+  { value: 500, labelAr: 'متوسط', labelEn: 'Medium', forBody: true },
+  { value: 600, labelAr: 'نصف عريض', labelEn: 'SemiBold', forBody: true },
+  { value: 700, labelAr: 'عريض', labelEn: 'Bold', forBody: true },
+  { value: 800, labelAr: 'سميك جداً', labelEn: 'ExtraBold', forBody: false },
 ];
 
 export const UI_COPY: Record<

@@ -29,7 +29,6 @@ import {
   X,
   Zap,
 } from 'lucide-react';
-import { TYPOGRAPHY_PERSONAS } from '../data/i18n';
 import {
   applyRouh35Theme,
   applyRouh50Palette,
@@ -38,14 +37,12 @@ import {
   ROUH_50_PALETTES,
 } from '../data/colorLibraries';
 import {
-  applyTypographyPersona,
   FULL_SIDEBAR_ITEMS_AR,
   FULL_SIDEBAR_ITEMS_EN,
   FULL_TOPNAV_LINKS_AR,
   FULL_TOPNAV_LINKS_EN,
   getThemeMotionNature,
   STORE_LAYOUT_MODES,
-  switchConfigLanguage,
 } from '../data/themes';
 import {
   Hero3DMode,
@@ -54,10 +51,10 @@ import {
   PageConfig,
   SidebarMode,
   StoreLayoutMode,
-  TypographyPersona,
   UiLanguage,
 } from '../types/studio';
 import { saveStoreConfigToDb, uploadFileToServer } from '../utils/analytics';
+import { TypographyStudioControls } from './TypographyStudioControls';
 
 type DrawerTab = 'layouts' | 'themes' | 'typography' | 'motion' | 'tuning';
 
@@ -73,14 +70,6 @@ interface RouhQuickPanelProps {
   onRevertToPublished?: () => void;
   isPublishing?: boolean;
 }
-
-const CORE_FIVE_PERSONAS: TypographyPersona[] = [
-  'heritage',
-  'luxury',
-  'modern',
-  'handmade',
-  'artistic',
-];
 
 function LayoutWireframe({ mode, active }: { mode: StoreLayoutMode; active: boolean }) {
   const blockCls = active
@@ -251,11 +240,6 @@ export const RouhQuickPanel: React.FC<RouhQuickPanelProps> = ({
     );
   }, [paletteQuery]);
 
-  const fivePersonas = useMemo(
-    () => TYPOGRAPHY_PERSONAS.filter((p) => CORE_FIVE_PERSONAS.includes(p.id)),
-    []
-  );
-
   const studioSettingsJson = useMemo(() => {
     const payload = {
       studio: 'Rouh Control Studio',
@@ -271,6 +255,10 @@ export const RouhQuickPanel: React.FC<RouhQuickPanelProps> = ({
         arBodyFont: config.arBodyFont,
         enHeadingFont: config.enHeadingFont,
         enBodyFont: config.enBodyFont,
+        headingWeight: config.headingWeight ?? 700,
+        bodyWeight: config.bodyWeight ?? 400,
+        headingScale: config.headingScale ?? 100,
+        bodyScale: config.bodyScale ?? 100,
       },
       motion: {
         motionStyle: config.motionStyle || 'none',
@@ -356,7 +344,7 @@ export const RouhQuickPanel: React.FC<RouhQuickPanelProps> = ({
     },
     {
       id: 'typography',
-      label: isAr ? 'الخطوط' : 'Type',
+      label: isAr ? 'الخطوط والسمك' : 'Fonts',
       icon: <Type className="h-3.5 w-3.5" />,
     },
     {
@@ -746,112 +734,14 @@ export const RouhQuickPanel: React.FC<RouhQuickPanelProps> = ({
             </div>
           )}
 
-          {/* TAB 3: TYPOGRAPHY & LANGUAGE */}
+          {/* TAB 3: TYPOGRAPHY, WEIGHTS & LANGUAGE */}
           {activeTab === 'typography' && (
-            <div className="space-y-5">
-              {/* Instant Store Language Switch */}
-              <div className="space-y-2">
-                <div className="flex items-center gap-1.5 text-xs font-bold text-stone-900 dark:text-stone-100">
-                  <Globe className="h-3.5 w-3.5" />
-                  <span>{isAr ? 'اتجاه ولغة المتجر الفورية' : 'Storefront Language & Direction'}</span>
-                </div>
-                <div className="grid grid-cols-2 gap-2 rounded-xl border border-stone-200 bg-stone-100 p-1 dark:border-stone-800 dark:bg-stone-900">
-                  {(
-                    [
-                      { id: 'ar', label: 'العربية (RTL)' },
-                      { id: 'en', label: 'English (LTR)' },
-                    ] as const
-                  ).map((langOpt) => {
-                    const active = config.language === langOpt.id;
-                    return (
-                      <button
-                        key={langOpt.id}
-                        type="button"
-                        onClick={() =>
-                          onChange((prev) => switchConfigLanguage(prev, langOpt.id))
-                        }
-                        className={`cursor-pointer rounded-lg py-2 text-xs font-bold transition-all ${
-                          active
-                            ? 'bg-white text-stone-950 shadow-sm dark:bg-stone-800 dark:text-stone-50'
-                            : 'text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-200'
-                        }`}
-                      >
-                        {langOpt.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* 5 Typography Personas */}
-              <div className="space-y-2.5 border-t border-stone-200 pt-4 dark:border-stone-800">
-                <div>
-                  <h3 className="text-xs font-bold text-stone-900 dark:text-stone-100">
-                    {isAr ? 'شخصيات الخطوط (٥ أنماط متكاملة)' : '5 Bilingual Typography Personas'}
-                  </h3>
-                  <p className="mt-0.5 text-[11px] text-stone-500 dark:text-stone-400">
-                    {isAr
-                      ? 'تراثي، فاخر، عصري، يدوي حر، وفني جريء.'
-                      : 'Heritage, Luxury, Modern, Handmade, and Bold Artistic.'}
-                  </p>
-                </div>
-
-                <div className="space-y-2">
-                  {fivePersonas.map((persona) => {
-                    const active = config.typographyPersona === persona.id;
-                    return (
-                      <button
-                        key={persona.id}
-                        type="button"
-                        onClick={() =>
-                          onChange((prev) => applyTypographyPersona(prev, persona.id))
-                        }
-                        className={`w-full cursor-pointer rounded-xl border p-3 text-start transition-all ${
-                          active
-                            ? 'border-stone-900 bg-stone-900 text-white shadow-md dark:border-stone-100 dark:bg-stone-100 dark:text-stone-950'
-                            : 'border-stone-200 bg-white text-stone-900 hover:border-stone-400 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-100 dark:hover:border-stone-700'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-bold">
-                            {isAr ? persona.nameAr : persona.nameEn}
-                          </span>
-                          <span
-                            className={`text-[10px] ${
-                              active ? 'opacity-75' : 'text-stone-500 dark:text-stone-400'
-                            }`}
-                          >
-                            {persona.arHeading} + {persona.enHeading}
-                          </span>
-                        </div>
-                        <p
-                          className={`mt-0.5 text-[10px] ${
-                            active ? 'opacity-80' : 'text-stone-500 dark:text-stone-400'
-                          }`}
-                        >
-                          {isAr ? persona.useCaseAr : persona.useCaseEn}
-                        </p>
-                        <div className="mt-2 flex items-center justify-between gap-2 border-t border-current/15 pt-1.5">
-                          <span
-                            className="text-sm font-bold"
-                            style={{ fontFamily: `'${persona.arHeading}', serif` }}
-                          >
-                            {persona.sampleAr}
-                          </span>
-                          <span
-                            dir="ltr"
-                            className="text-xs font-semibold opacity-90"
-                            style={{ fontFamily: `'${persona.enHeading}', serif` }}
-                          >
-                            {persona.sampleEn}
-                          </span>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
+            <TypographyStudioControls
+              config={config}
+              uiLang={uiLang}
+              onChange={onChange}
+              compact
+            />
           )}
 
           {/* TAB 4: MOTION & UNIVERSAL 3D ENGINE */}

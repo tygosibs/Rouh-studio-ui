@@ -76,6 +76,8 @@ function mergeWithDefaults(raw: Partial<PageConfig>): PageConfig {
     marqueeText: typeof raw.marqueeText === 'string' ? raw.marqueeText : base.marqueeText,
     headingScale: typeof raw.headingScale === 'number' ? raw.headingScale : base.headingScale ?? 100,
     bodyScale: typeof raw.bodyScale === 'number' ? raw.bodyScale : base.bodyScale ?? 100,
+    headingWeight: typeof raw.headingWeight === 'number' ? raw.headingWeight : base.headingWeight ?? 700,
+    bodyWeight: typeof raw.bodyWeight === 'number' ? raw.bodyWeight : base.bodyWeight ?? 400,
     sectionOrder:
       Array.isArray(raw.sectionOrder) && raw.sectionOrder.length > 0
         ? raw.sectionOrder
@@ -204,6 +206,12 @@ export default function App() {
       gridGap: `${config.gridGap ?? 24}px`,
       headingScale: config.headingScale ?? 100,
       bodyScale: config.bodyScale ?? 100,
+      headingWeight: config.headingWeight ?? 700,
+      bodyWeight: config.bodyWeight ?? 400,
+      arHeadingFont: config.arHeadingFont,
+      arBodyFont: config.arBodyFont,
+      enHeadingFont: config.enHeadingFont,
+      enBodyFont: config.enBodyFont,
       offerDisplayMode: config.offerDisplayMode,
       sectionOrder: config.sectionOrder,
       accentColor: config.colors.accent,
@@ -286,6 +294,24 @@ export default function App() {
             }
             if (typeof parsed.bodyScale === 'number') {
               next = { ...next, bodyScale: parsed.bodyScale };
+            }
+            if (typeof parsed.headingWeight === 'number') {
+              next = { ...next, headingWeight: parsed.headingWeight };
+            }
+            if (typeof parsed.bodyWeight === 'number') {
+              next = { ...next, bodyWeight: parsed.bodyWeight };
+            }
+            if (typeof parsed.arHeadingFont === 'string' && parsed.arHeadingFont.trim()) {
+              next = { ...next, arHeadingFont: parsed.arHeadingFont.trim() };
+            }
+            if (typeof parsed.arBodyFont === 'string' && parsed.arBodyFont.trim()) {
+              next = { ...next, arBodyFont: parsed.arBodyFont.trim() };
+            }
+            if (typeof parsed.enHeadingFont === 'string' && parsed.enHeadingFont.trim()) {
+              next = { ...next, enHeadingFont: parsed.enHeadingFont.trim() };
+            }
+            if (typeof parsed.enBodyFont === 'string' && parsed.enBodyFont.trim()) {
+              next = { ...next, enBodyFont: parsed.enBodyFont.trim() };
             }
             if (typeof parsed.accentColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(parsed.accentColor)) {
               next = {

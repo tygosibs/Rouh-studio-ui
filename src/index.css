@@ -631,17 +631,27 @@
   transform: perspective(800px) rotateX(0deg) translateY(0);
 }
 
+.tiraz-canvas {
+  font-weight: var(--body-weight, 400);
+}
 .tiraz-canvas[dir="rtl"] {
   font-family: var(--canvas-ar-body, var(--font-ar-body));
 }
+.tiraz-canvas .tiraz-heading,
+.tiraz-canvas h1,
+.tiraz-canvas h2,
+.tiraz-canvas h3,
+.tiraz-canvas h4 {
+  font-weight: var(--heading-weight, 700) !important;
+}
 .tiraz-canvas[dir="rtl"] .tiraz-heading {
-  font-family: var(--canvas-ar-heading, var(--font-ar-heading));
+  font-family: var(--canvas-ar-heading, var(--font-ar-heading)) !important;
 }
 .tiraz-canvas[dir="ltr"] {
   font-family: var(--canvas-en-body, var(--font-en-body));
 }
 .tiraz-canvas[dir="ltr"] .tiraz-heading {
-  font-family: var(--canvas-en-heading, var(--font-en-heading));
+  font-family: var(--canvas-en-heading, var(--font-en-heading)) !important;
 }
 
 /* Scoped CSS Isolation for Floating Customizer Drawer */

@@ -100,10 +100,15 @@ export const LandingRenderer: React.FC<LandingRendererProps> = ({
 
   const activeHeadingFont =
     config.direction === 'rtl' ? config.arHeadingFont : config.enHeadingFont;
-  const activeBodyFont =
-    config.direction === 'rtl' ? config.arBodyFont : config.enBodyFont;
   const headingScale = (config.headingScale ?? 100) / 100;
   const bodyScale = (config.bodyScale ?? 100) / 100;
+  const headingWeight = config.headingWeight ?? 700;
+  const bodyWeight = config.bodyWeight ?? 400;
+  const arHeadingStack = `'${config.arHeadingFont}', '${config.enHeadingFont}', serif`;
+  const arBodyStack = `'${config.arBodyFont}', '${config.enBodyFont}', sans-serif`;
+  const enHeadingStack = `'${config.enHeadingFont}', '${config.arHeadingFont}', serif`;
+  const enBodyStack = `'${config.enBodyFont}', '${config.arBodyFont}', sans-serif`;
+  const activeBodyStack = config.direction === 'rtl' ? arBodyStack : enBodyStack;
   const heroHeadingSize = `clamp(${(1.65 * headingScale).toFixed(2)}rem, ${(3.2 * headingScale).toFixed(2)}vw, ${(3.05 * headingScale).toFixed(2)}rem)`;
   const sectionHeadingSize = `clamp(${(1.35 * headingScale).toFixed(2)}rem, ${(2.2 * headingScale).toFixed(2)}vw, ${(1.95 * headingScale).toFixed(2)}rem)`;
   const bodyTextSize = `${(1 * bodyScale).toFixed(2)}rem`;
@@ -590,7 +595,8 @@ export const LandingRenderer: React.FC<LandingRendererProps> = ({
         {
           backgroundColor: colors.background,
           color: colors.text,
-          fontFamily: `'${activeBodyFont}', sans-serif`,
+          fontFamily: activeBodyStack,
+          fontWeight: bodyWeight,
           '--bg-main': colors.background,
           '--bg-card': colors.surface,
           '--text-primary': colors.text,
@@ -601,11 +607,13 @@ export const LandingRenderer: React.FC<LandingRendererProps> = ({
           '--grid-gap': `${config.gridGap ?? 24}px`,
           '--heading-scale': String(headingScale),
           '--body-scale': String(bodyScale),
+          '--heading-weight': String(headingWeight),
+          '--body-weight': String(bodyWeight),
           fontSize: bodyTextSize,
-          '--canvas-ar-heading': `'${config.arHeadingFont}', serif`,
-          '--canvas-ar-body': `'${config.arBodyFont}', sans-serif`,
-          '--canvas-en-heading': `'${config.enHeadingFont}', serif`,
-          '--canvas-en-body': `'${config.enBodyFont}', sans-serif`,
+          '--canvas-ar-heading': arHeadingStack,
+          '--canvas-ar-body': arBodyStack,
+          '--canvas-en-heading': enHeadingStack,
+          '--canvas-en-body': enBodyStack,
         } as React.CSSProperties
       }
     >

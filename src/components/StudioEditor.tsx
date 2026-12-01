@@ -26,15 +26,14 @@ import {
   Sun,
   Tablet,
   Trash2,
+  Type,
   Undo2,
   Upload,
   User,
   Waves,
   Zap,
 } from 'lucide-react';
-import { ALL_AR_FONTS, ALL_EN_FONTS, TYPOGRAPHY_PERSONAS } from '../data/i18n';
 import {
-  applyTypographyPersona,
   FULL_SIDEBAR_ITEMS_AR,
   FULL_SIDEBAR_ITEMS_EN,
   FULL_TOPNAV_LINKS_AR,
@@ -50,6 +49,7 @@ import {
 } from '../data/themes';
 import { uploadFileToServer } from '../utils/analytics';
 import { ColorLibrariesStudio } from './ColorLibrariesStudio';
+import { TypographyStudioControls } from './TypographyStudioControls';
 import {
   Hero3DMode,
   ImagePlacement,
@@ -74,7 +74,16 @@ import {
 import { parseSmartVideoUrl } from '../utils/videoParser';
 import { LandingRenderer } from './LandingRenderer';
 
-type StudioSection = 'brand' | 'media' | 'video' | 'offers' | 'colors' | 'motion' | 'sections' | 'social';
+type StudioSection =
+  | 'brand'
+  | 'typography'
+  | 'colors'
+  | 'media'
+  | 'video'
+  | 'offers'
+  | 'motion'
+  | 'sections'
+  | 'social';
 
 interface StudioEditorProps {
   config: PageConfig;
@@ -166,10 +175,11 @@ export const StudioEditor: React.FC<StudioEditorProps> = ({
     icon: React.ComponentType<{ className?: string }>;
   }[] = [
     { id: 'brand', label: isAr ? 'القوائم والهوية' : 'Nav & Brand', icon: Layout },
+    { id: 'typography', label: isAr ? 'الخطوط والسمك' : 'Fonts & Weight', icon: Type },
+    { id: 'colors', label: isAr ? 'الألوان والسمات' : 'Colors & Themes', icon: Palette },
     { id: 'media', label: isAr ? 'الصور والطبقات' : 'Media & Extra', icon: ImageIcon },
     { id: 'video', label: isAr ? 'الفيديو الذكي' : 'Smart Video', icon: Film },
     { id: 'offers', label: isAr ? 'العروض التفاعلية' : 'Promo Offers', icon: Gift },
-    { id: 'colors', label: isAr ? 'الألوان والأحجام' : 'Colors & Type', icon: Palette },
     { id: 'motion', label: isAr ? 'الحركات و3D' : 'Motion & 3D', icon: Zap },
     { id: 'sections', label: isAr ? 'الأقسام والـ QR' : 'Order, QR & Spec', icon: Eye },
     { id: 'social', label: isAr ? 'التواصل' : 'Social & WA', icon: Share2 },
@@ -308,7 +318,7 @@ export const StudioEditor: React.FC<StudioEditorProps> = ({
       {/* Studio Control Sidebar (Inspector) */}
       <aside className="flex w-full shrink-0 flex-col border-b border-stone-200 bg-white dark:border-stone-800 dark:bg-stone-900 lg:h-full lg:w-[450px] lg:border-b-0 lg:border-e">
         {/* Inspector Section Switcher */}
-        <div className="grid grid-cols-4 gap-1 border-b border-stone-200 bg-stone-50 p-2 dark:border-stone-800 dark:bg-stone-950">
+        <div className="grid grid-cols-3 gap-1 border-b border-stone-200 bg-stone-50 p-2 dark:border-stone-800 dark:bg-stone-950">
           {studioTabs.map((tab) => {
             const Icon = tab.icon;
             const isActive = activeSection === tab.id;
@@ -1918,7 +1928,16 @@ export const StudioEditor: React.FC<StudioEditorProps> = ({
             </div>
           )}
 
-          {/* 5. COLORS & BILINGUAL TYPOGRAPHY SYSTEM */}
+          {/* 2. DEDICATED BILINGUAL TYPOGRAPHY & WEIGHT STUDIO */}
+          {activeSection === 'typography' && (
+            <TypographyStudioControls
+              config={config}
+              uiLang={uiLang}
+              onChange={onChange}
+            />
+          )}
+
+          {/* 3. COLORS & THEMES STUDIO */}
           {activeSection === 'colors' && (
             <div className="space-y-6">
               {/* Quick Page Language & Light/Dark Mode */}
@@ -1961,209 +1980,6 @@ export const StudioEditor: React.FC<StudioEditorProps> = ({
                     </>
                   )}
                 </button>
-              </div>
-
-              {/* Fluid Responsive Font Scale Sliders */}
-              <div className="space-y-3 rounded-xl border border-stone-200 bg-stone-50 p-3.5 dark:border-stone-800 dark:bg-stone-950">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-xs font-bold text-stone-900 dark:text-stone-100">
-                    {isAr
-                      ? 'أحجام الخطوط المتجاوبة (تناسب كل الشاشات)'
-                      : 'Fluid Responsive Font Sizes'}
-                  </h3>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onChange((prev) => ({ ...prev, headingScale: 100, bodyScale: 100 }))
-                    }
-                    className="cursor-pointer text-[10px] font-semibold text-stone-500 underline hover:text-stone-900 dark:text-stone-400"
-                  >
-                    {isAr ? 'إعادة 100%' : 'Reset 100%'}
-                  </button>
-                </div>
-
-                <div>
-                  <div className="flex justify-between text-xs font-semibold text-stone-700 dark:text-stone-300">
-                    <span>{isAr ? 'حجم العناوين الرئيسية والفرعية' : 'Headings Scale'}</span>
-                    <span className="tabular-nums">{config.headingScale ?? 100}%</span>
-                  </div>
-                  <input
-                    type="range"
-                    min={80}
-                    max={140}
-                    step={5}
-                    value={config.headingScale ?? 100}
-                    onChange={(e) =>
-                      onChange((prev) => ({ ...prev, headingScale: Number(e.target.value) }))
-                    }
-                    className="mt-1 w-full accent-stone-900 dark:accent-stone-100"
-                  />
-                </div>
-
-                <div>
-                  <div className="flex justify-between text-xs font-semibold text-stone-700 dark:text-stone-300">
-                    <span>{isAr ? 'حجم النصوص والفقرات' : 'Body Copy Scale'}</span>
-                    <span className="tabular-nums">{config.bodyScale ?? 100}%</span>
-                  </div>
-                  <input
-                    type="range"
-                    min={85}
-                    max={125}
-                    step={5}
-                    value={config.bodyScale ?? 100}
-                    onChange={(e) =>
-                      onChange((prev) => ({ ...prev, bodyScale: Number(e.target.value) }))
-                    }
-                    className="mt-1 w-full accent-stone-900 dark:accent-stone-100"
-                  />
-                </div>
-              </div>
-
-              {/* Bilingual Typography Personas (The 5+3 Encylopedia) */}
-              <div className="space-y-3 border-t border-stone-200 pt-4 dark:border-stone-800">
-                <div>
-                  <h3 className="text-sm font-bold text-stone-900 dark:text-stone-50">
-                    {isAr
-                      ? 'موسوعة شخصيات الخطوط العربية والإنجليزية'
-                      : 'Bilingual Typography Personas'}
-                  </h3>
-                  <p className="mt-0.5 text-[11px] text-stone-500 dark:text-stone-400">
-                    {isAr
-                      ? 'اختر شخصية الخط المناسبة لمتجرك، وتتبدل تلقائياً بين العربي والإنجليزي.'
-                      : 'Each persona pairs Arabic & English heading/body fonts automatically.'}
-                  </p>
-                </div>
-
-                <div className="space-y-2">
-                  {TYPOGRAPHY_PERSONAS.map((persona) => {
-                    const active = config.typographyPersona === persona.id;
-                    return (
-                      <button
-                        key={persona.id}
-                        type="button"
-                        onClick={() =>
-                          onChange((prev) => applyTypographyPersona(prev, persona.id))
-                        }
-                        className={`w-full cursor-pointer rounded-xl border p-3 text-start transition-colors ${
-                          active
-                            ? 'border-stone-900 bg-stone-900 text-white dark:border-stone-100 dark:bg-stone-100 dark:text-stone-950'
-                            : 'border-stone-200 bg-white text-stone-900 hover:bg-stone-50 dark:border-stone-800 dark:bg-stone-950 dark:text-stone-100 dark:hover:bg-stone-800'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-bold">
-                            {isAr ? persona.nameAr : persona.nameEn}
-                          </span>
-                          <span
-                            className={`text-[10px] ${
-                              active ? 'opacity-80' : 'text-stone-500 dark:text-stone-400'
-                            }`}
-                          >
-                            {persona.arHeading} + {persona.enHeading}
-                          </span>
-                        </div>
-                        <p
-                          className={`mt-1 text-[11px] ${
-                            active ? 'opacity-80' : 'text-stone-500 dark:text-stone-400'
-                          }`}
-                        >
-                          {isAr ? persona.useCaseAr : persona.useCaseEn}
-                        </p>
-                        <div
-                          className="mt-2 flex items-center justify-between border-t border-current/15 pt-1.5 text-xs"
-                        >
-                          <span style={{ fontFamily: `'${persona.arHeading}', serif` }}>
-                            {persona.sampleAr}
-                          </span>
-                          <span dir="ltr" style={{ fontFamily: `'${persona.enHeading}', serif` }}>
-                            {persona.sampleEn}
-                          </span>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Granular Font Overrides */}
-              <div className="space-y-2.5 border-t border-stone-200 pt-4 dark:border-stone-800">
-                <h4 className="text-xs font-bold text-stone-800 dark:text-stone-200">
-                  {isAr ? 'تخصيص دقيق لكل خط على حدة' : 'Custom Per-Slot Font Overrides'}
-                </h4>
-                <div className="grid grid-cols-1 gap-2">
-                  <div>
-                    <label className="block text-[11px] font-medium text-stone-600 dark:text-stone-400">
-                      {isAr ? 'خط العناوين العربية' : 'Arabic Heading Font'}
-                    </label>
-                    <select
-                      value={config.arHeadingFont}
-                      onChange={(e) =>
-                        onChange((prev) => ({ ...prev, arHeadingFont: e.target.value }))
-                      }
-                      className={`mt-1 w-full ${inputBase}`}
-                    >
-                      {ALL_AR_FONTS.map((f) => (
-                        <option key={f.id} value={f.id}>
-                          {f.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-medium text-stone-600 dark:text-stone-400">
-                      {isAr ? 'خط النصوص العربية' : 'Arabic Body Font'}
-                    </label>
-                    <select
-                      value={config.arBodyFont}
-                      onChange={(e) =>
-                        onChange((prev) => ({ ...prev, arBodyFont: e.target.value }))
-                      }
-                      className={`mt-1 w-full ${inputBase}`}
-                    >
-                      {ALL_AR_FONTS.map((f) => (
-                        <option key={f.id} value={f.id}>
-                          {f.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-medium text-stone-600 dark:text-stone-400">
-                      {isAr ? 'خط العناوين الإنجليزية' : 'English Heading Font'}
-                    </label>
-                    <select
-                      value={config.enHeadingFont}
-                      onChange={(e) =>
-                        onChange((prev) => ({ ...prev, enHeadingFont: e.target.value }))
-                      }
-                      className={`mt-1 w-full ${inputBase}`}
-                    >
-                      {ALL_EN_FONTS.map((f) => (
-                        <option key={f.id} value={f.id}>
-                          {f.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-medium text-stone-600 dark:text-stone-400">
-                      {isAr ? 'خط النصوص الإنجليزية' : 'English Body Font'}
-                    </label>
-                    <select
-                      value={config.enBodyFont}
-                      onChange={(e) =>
-                        onChange((prev) => ({ ...prev, enBodyFont: e.target.value }))
-                      }
-                      className={`mt-1 w-full ${inputBase}`}
-                    >
-                      {ALL_EN_FONTS.map((f) => (
-                        <option key={f.id} value={f.id}>
-                          {f.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
               </div>
 
               {/* 7 Color Encyclopedias: Rouh + DaisyUI + Catppuccin + Radix + Tweakcn + Nice 1000 + Open Color */}

@@ -988,6 +988,8 @@ function createBaseConfig(overrides: Partial<PageConfig>): PageConfig {
     enBodyFont: fonts.enBody,
     headingScale: 100,
     bodyScale: 100,
+    headingWeight: 700,
+    bodyWeight: 400,
     sectionOrder: [...DEFAULT_SECTION_ORDER],
     brandName: 'دار طراز للحرف والتصميم',
     showBrandText: true,

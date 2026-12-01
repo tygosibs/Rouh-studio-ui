@@ -297,6 +297,8 @@ export interface PageConfig {
   enBodyFont: string;
   headingScale: number;
   bodyScale: number;
+  headingWeight?: number;
+  bodyWeight?: number;
   sectionOrder: PageSectionKey[];
   brandName: string;
   showBrandText: boolean;

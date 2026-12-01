@@ -1,0 +1,1877 @@
+import React, { useState } from 'react';
+import {
+  ArrowDown,
+  ArrowUp,
+  Check,
+  Eye,
+  Film,
+  Image as ImageIcon,
+  Languages,
+  Layout,
+  Maximize2,
+  Monitor,
+  Moon,
+  Palette,
+  Plus,
+  RotateCcw,
+  Share2,
+  Smartphone,
+  Sun,
+  Tablet,
+  Trash2,
+  Upload,
+} from 'lucide-react';
+import { ALL_AR_FONTS, ALL_EN_FONTS, TYPOGRAPHY_PERSONAS } from '../data/i18n';
+import {
+  applyTypographyPersona,
+  GENERATED_IMAGES,
+  SAMPLE_VIDEO_PRESETS,
+  SIDEBAR_STYLES,
+  STORE_LAYOUT_MODES,
+  switchConfigLanguage,
+  toggleConfigLightDark,
+  TOP_NAV_STYLES,
+} from '../data/themes';
+import { ColorLibrariesStudio } from './ColorLibrariesStudio';
+import {
+  ImagePlacement,
+  PageColors,
+  PageConfig,
+  SidebarIconName,
+  SidebarMode,
+  SidebarVisualStyle,
+  SocialDisplayStyle,
+  SocialPlatform,
+  StoreLayoutMode,
+  TopNavStyle,
+  UiLanguage,
+  VideoAspectOverride,
+  VideoTriggerMode,
+  ViewportSize,
+} from '../types/studio';
+import { parseSmartVideoUrl } from '../utils/videoParser';
+import { LandingRenderer } from './LandingRenderer';
+
+type StudioSection = 'brand' | 'media' | 'video' | 'colors' | 'sections' | 'social';
+
+interface StudioEditorProps {
+  config: PageConfig;
+  uiLang: UiLanguage;
+  onChange: (updater: (prev: PageConfig) => PageConfig) => void;
+  onResetTheme: () => void;
+  onOpenFullscreen: () => void;
+}
+
+function moveItem<T>(arr: T[], index: number, delta: -1 | 1): T[] {
+  const target = index + delta;
+  if (target < 0 || target >= arr.length) return arr;
+  const copy = [...arr];
+  const [item] = copy.splice(index, 1);
+  copy.splice(target, 0, item);
+  return copy;
+}
+
+export const StudioEditor: React.FC<StudioEditorProps> = ({
+  config,
+  uiLang,
+  onChange,
+  onResetTheme,
+  onOpenFullscreen,
+}) => {
+  const isAr = uiLang === 'ar';
+  const [activeSection, setActiveSection] = useState<StudioSection>('brand');
+  const [viewport, setViewport] = useState<ViewportSize>('desktop');
+  const [savedNotice, setSavedNotice] = useState(false);
+
+  const studioTabs: {
+    id: StudioSection;
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+  }[] = [
+    { id: 'brand', label: isAr ? 'القوائم والهوية' : 'Nav & Brand', icon: Layout },
+    { id: 'media', label: isAr ? 'الصور والطبقات' : 'Media Layers', icon: ImageIcon },
+    { id: 'video', label: isAr ? 'الفيديو الذكي' : 'Smart Video', icon: Film },
+    { id: 'colors', label: isAr ? 'الألوان والخطوط' : 'Colors & Fonts', icon: Palette },
+    { id: 'sections', label: isAr ? 'الإظهار والمحتوى' : 'Sections', icon: Eye },
+    { id: 'social', label: isAr ? 'التواصل والواتساب' : 'Social & WA', icon: Share2 },
+  ];
+
+  const handleFileUpload = (
+    e: React.ChangeEvent<HTMLInputElement>,
+    target: 'hero' | 'logo' | 'poster'
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = typeof reader.result === 'string' ? reader.result : '';
+      if (!result) return;
+      onChange((prev) => {
+        if (target === 'logo') return { ...prev, logoUrl: result };
+        if (target === 'poster') return { ...prev, video: { ...prev.video, posterUrl: result } };
+        return { ...prev, heroMedia: { ...prev.heroMedia, imageUrl: result } };
+      });
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const parsedVideo = parseSmartVideoUrl(
+    config.video.rawUrl,
+    config.video.aspectOverride,
+    config.video.triggerMode
+  );
+
+  const viewportWidthClass =
+    viewport === 'mobile'
+      ? 'max-w-[390px]'
+      : viewport === 'tablet'
+      ? 'max-w-[768px]'
+      : 'max-w-full';
+
+  const triggerManualSave = () => {
+    setSavedNotice(true);
+    window.setTimeout(() => setSavedNotice(false), 1800);
+  };
+
+  const inputBase =
+    'rounded-lg border border-stone-200 bg-white px-3 py-2 text-xs text-stone-900 focus:border-stone-900 focus:outline-none dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100 dark:focus:border-stone-400';
+
+  return (
+    <div className="flex h-[calc(100vh-61px)] flex-col overflow-hidden bg-stone-100 dark:bg-stone-950 lg:flex-row">
+      {/* Studio Control Sidebar (Inspector) */}
+      <aside className="flex w-full shrink-0 flex-col border-b border-stone-200 bg-white dark:border-stone-800 dark:bg-stone-900 lg:h-full lg:w-[440px] lg:border-b-0 lg:border-e">
+        {/* Inspector Section Switcher */}
+        <div className="grid grid-cols-3 gap-1 border-b border-stone-200 bg-stone-50 p-2 dark:border-stone-800 dark:bg-stone-950">
+          {studioTabs.map((tab) => {
+            const Icon = tab.icon;
+            const isActive = activeSection === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveSection(tab.id)}
+                className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-[11px] font-semibold transition-colors ${
+                  isActive
+                    ? 'bg-stone-900 text-white shadow-xs dark:bg-stone-100 dark:text-stone-950'
+                    : 'text-stone-600 hover:bg-stone-200/70 hover:text-stone-900 dark:text-stone-400 dark:hover:bg-stone-800 dark:hover:text-stone-100'
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5 shrink-0" />
+                <span className="truncate">{tab.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Scrollable Inspector Form Area */}
+        <div className="studio-scroll flex-1 space-y-6 overflow-y-auto p-5 text-sm">
+          {/* 1. BRAND, TOP NAV & SIDEBAR STUDIO */}
+          {activeSection === 'brand' && (
+            <div className="space-y-6">
+              {/* Brand & Logo */}
+              <div className="space-y-3">
+                <h3 className="text-sm font-bold text-stone-900 dark:text-stone-50">
+                  {isAr ? 'الهوية والشعار (Logo)' : 'Brand Identity & Logo'}
+                </h3>
+                <div>
+                  <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300">
+                    {isAr ? 'اسم العلامة التجارية' : 'Brand Name'}
+                  </label>
+                  <input
+                    type="text"
+                    value={config.brandName}
+                    onChange={(e) => onChange((prev) => ({ ...prev, brandName: e.target.value }))}
+                    className={`mt-1 w-full ${inputBase}`}
+                  />
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-xs text-stone-700 dark:text-stone-300">
+                    {isAr ? 'إظهار الاسم بجانب اللوجو' : 'Show text beside logo'}
+                  </span>
+                  <input
+                    type="checkbox"
+                    checked={config.showBrandText}
+                    onChange={(e) =>
+                      onChange((prev) => ({ ...prev, showBrandText: e.target.checked }))
+                    }
+                    className="h-4 w-4 accent-stone-900 dark:accent-stone-100"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300">
+                    {isAr ? 'صورة اللوجو (رابط أو رفع)' : 'Logo Image (URL or Upload)'}
+                  </label>
+                  <div className="mt-1 flex gap-2">
+                    <input
+                      type="text"
+                      dir="ltr"
+                      value={config.logoUrl}
+                      onChange={(e) => onChange((prev) => ({ ...prev, logoUrl: e.target.value }))}
+                      placeholder="https://.../logo.png"
+                      className={`min-w-0 flex-1 ${inputBase}`}
+                    />
+                    <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-stone-200 bg-stone-50 px-3 py-2 text-xs font-semibold text-stone-700 hover:bg-stone-100 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-200">
+                      <Upload className="h-3.5 w-3.5" />
+                      <span>{isAr ? 'رفع' : 'Upload'}</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={(e) => handleFileUpload(e, 'logo')}
+                        className="hidden"
+                      />
+                    </label>
+                  </div>
+                </div>
+                {config.logoUrl && (
+                  <div>
+                    <div className="flex justify-between text-xs text-stone-700 dark:text-stone-300">
+                      <span>{isAr ? 'ارتفاع اللوجو' : 'Logo Height'}</span>
+                      <span className="tabular-nums">{config.logoSize}px</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={24}
+                      max={64}
+                      value={config.logoSize}
+                      onChange={(e) =>
+                        onChange((prev) => ({ ...prev, logoSize: Number(e.target.value) }))
+                      }
+                      className="mt-1 w-full accent-stone-900 dark:accent-stone-100"
+                    />
+                  </div>
+                )}
+              </div>
+
+              {/* TOP NAVIGATION BAR STUDIO */}
+              <div className="space-y-3 border-t border-stone-200 pt-4 dark:border-stone-800">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-sm font-bold text-stone-900 dark:text-stone-50">
+                    {isAr ? 'القائمة العلوية (Top Navbar)' : 'Top Navigation Bar'}
+                  </h3>
+                  <label className="flex items-center gap-1.5 text-xs text-stone-600 dark:text-stone-300">
+                    <input
+                      type="checkbox"
+                      checked={config.visibility.topNav}
+                      onChange={(e) =>
+                        onChange((prev) => ({
+                          ...prev,
+                          visibility: { ...prev.visibility, topNav: e.target.checked },
+                        }))
+                      }
+                      className="h-4 w-4 accent-stone-900"
+                    />
+                    <span>{isAr ? 'مفعلة' : 'Visible'}</span>
+                  </label>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300">
+                    {isAr ? 'نمط تصميم القائمة العلوية' : 'Top Bar Layout Style'}
+                  </label>
+                  <div className="mt-2 grid grid-cols-2 gap-1.5">
+                    {TOP_NAV_STYLES.map((style) => (
+                      <button
+                        key={style.id}
+                        type="button"
+                        onClick={() =>
+                          onChange((prev) => ({
+                            ...prev,
+                            topNavStyle: style.id as TopNavStyle,
+                          }))
+                        }
+                        className={`cursor-pointer rounded-lg border px-2.5 py-2 text-[11px] font-semibold transition-colors ${
+                          config.topNavStyle === style.id
+                            ? 'border-stone-900 bg-stone-900 text-white dark:border-stone-100 dark:bg-stone-100 dark:text-stone-950'
+                            : 'border-stone-200 bg-white text-stone-700 hover:bg-stone-50 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-300'
+                        }`}
+                      >
+                        {isAr ? style.nameAr : style.nameEn}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <label className="flex cursor-pointer items-center justify-between rounded-lg border border-stone-200 px-3 py-2 text-xs dark:border-stone-800">
+                    <span className="text-stone-700 dark:text-stone-300">
+                      {isAr ? 'تثبيت عند التمرير' : 'Sticky Header'}
+                    </span>
+                    <input
+                      type="checkbox"
+                      checked={config.topNavSticky}
+                      onChange={(e) =>
+                        onChange((prev) => ({ ...prev, topNavSticky: e.target.checked }))
+                      }
+                      className="h-4 w-4 accent-stone-900"
+                    />
+                  </label>
+                  <label className="flex cursor-pointer items-center justify-between rounded-lg border border-stone-200 px-3 py-2 text-xs dark:border-stone-800">
+                    <span className="text-stone-700 dark:text-stone-300">
+                      {isAr ? 'إظهار الزر' : 'Show CTA'}
+                    </span>
+                    <input
+                      type="checkbox"
+                      checked={config.visibility.topNavCta}
+                      onChange={(e) =>
+                        onChange((prev) => ({
+                          ...prev,
+                          visibility: { ...prev.visibility, topNavCta: e.target.checked },
+                        }))
+                      }
+                      className="h-4 w-4 accent-stone-900"
+                    />
+                  </label>
+                </div>
+
+                {config.visibility.topNavCta && (
+                  <div className="grid grid-cols-2 gap-2">
+                    <input
+                      type="text"
+                      value={config.topNavCtaLabel}
+                      onChange={(e) =>
+                        onChange((prev) => ({ ...prev, topNavCtaLabel: e.target.value }))
+                      }
+                      placeholder={isAr ? 'نص زر الهيدر' : 'CTA label'}
+                      className={inputBase}
+                    />
+                    <input
+                      type="text"
+                      dir="ltr"
+                      value={config.topNavCtaHref}
+                      onChange={(e) =>
+                        onChange((prev) => ({ ...prev, topNavCtaHref: e.target.value }))
+                      }
+                      placeholder="#pricing"
+                      className={inputBase}
+                    />
+                  </div>
+                )}
+
+                <div className="flex items-center justify-between pt-1">
+                  <span className="text-xs font-semibold text-stone-700 dark:text-stone-300">
+                    {isAr ? 'روابط القائمة العلوية' : 'Top Nav Links'}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onChange((prev) => ({
+                        ...prev,
+                        topNavLinks: [
+                          ...prev.topNavLinks,
+                          {
+                            id: `nav-${Date.now()}`,
+                            label: isAr ? 'رابط جديد' : 'New Link',
+                            href: '#hero',
+                          },
+                        ],
+                      }))
+                    }
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-stone-200 px-2.5 py-1 text-[11px] font-semibold text-stone-700 hover:bg-stone-50 dark:border-stone-700 dark:text-stone-200"
+                  >
+                    <Plus className="h-3 w-3" />
+                    <span>{isAr ? 'إضافة رابط' : 'Add Link'}</span>
+                  </button>
+                </div>
+
+                <div className="space-y-2">
+                  {config.topNavLinks.map((link, idx) => (
+                    <div key={link.id} className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onChange((prev) => ({
+                            ...prev,
+                            topNavLinks: moveItem(prev.topNavLinks, idx, -1),
+                          }))
+                        }
+                        className="cursor-pointer rounded p-1 text-stone-400 hover:text-stone-900 dark:hover:text-stone-100"
+                        title="Move Up"
+                      >
+                        <ArrowUp className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onChange((prev) => ({
+                            ...prev,
+                            topNavLinks: moveItem(prev.topNavLinks, idx, 1),
+                          }))
+                        }
+                        className="cursor-pointer rounded p-1 text-stone-400 hover:text-stone-900 dark:hover:text-stone-100"
+                        title="Move Down"
+                      >
+                        <ArrowDown className="h-3.5 w-3.5" />
+                      </button>
+                      <input
+                        type="text"
+                        value={link.label}
+                        onChange={(e) =>
+                          onChange((prev) => {
+                            const updated = [...prev.topNavLinks];
+                            updated[idx] = { ...updated[idx], label: e.target.value };
+                            return { ...prev, topNavLinks: updated };
+                          })
+                        }
+                        className={`w-1/2 ${inputBase}`}
+                        placeholder={isAr ? 'الاسم' : 'Label'}
+                      />
+                      <input
+                        type="text"
+                        dir="ltr"
+                        value={link.href}
+                        onChange={(e) =>
+                          onChange((prev) => {
+                            const updated = [...prev.topNavLinks];
+                            updated[idx] = { ...updated[idx], href: e.target.value };
+                            return { ...prev, topNavLinks: updated };
+                          })
+                        }
+                        className={`w-1/2 ${inputBase}`}
+                        placeholder="#section"
+                      />
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onChange((prev) => ({
+                            ...prev,
+                            topNavLinks: prev.topNavLinks.filter((l) => l.id !== link.id),
+                          }))
+                        }
+                        className="cursor-pointer rounded-md p-1.5 text-stone-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* SIDEBAR MENU STUDIO */}
+              <div className="space-y-3 border-t border-stone-200 pt-4 dark:border-stone-800">
+                <h3 className="text-sm font-bold text-stone-900 dark:text-stone-50">
+                  {isAr ? 'القائمة الجانبية (Sidebar Menu)' : 'Sidebar Navigation'}
+                </h3>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {(
+                    [
+                      { id: 'fixed', label: isAr ? 'ثابتة ظاهرة' : 'Fixed Rail' },
+                      { id: 'collapsible', label: isAr ? 'منسدلة بالضغط' : 'Collapsible' },
+                      { id: 'hidden', label: isAr ? 'مخفية' : 'Hidden' },
+                    ] as { id: SidebarMode; label: string }[]
+                  ).map((mode) => (
+                    <button
+                      key={mode.id}
+                      type="button"
+                      onClick={() => onChange((prev) => ({ ...prev, sidebarMode: mode.id }))}
+                      className={`cursor-pointer rounded-lg border py-2 text-[11px] font-semibold ${
+                        config.sidebarMode === mode.id
+                          ? 'border-stone-900 bg-stone-900 text-white dark:border-stone-100 dark:bg-stone-100 dark:text-stone-950'
+                          : 'border-stone-200 bg-white text-stone-700 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-300'
+                      }`}
+                    >
+                      {mode.label}
+                    </button>
+                  ))}
+                </div>
+
+                {config.sidebarMode !== 'hidden' && (
+                  <>
+                    <div>
+                      <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300">
+                        {isAr ? 'تصميم القائمة الجانبية' : 'Sidebar Visual Style'}
+                      </label>
+                      <div className="mt-2 grid grid-cols-2 gap-1.5">
+                        {SIDEBAR_STYLES.map((st) => (
+                          <button
+                            key={st.id}
+                            type="button"
+                            onClick={() =>
+                              onChange((prev) => ({
+                                ...prev,
+                                sidebarStyle: st.id as SidebarVisualStyle,
+                              }))
+                            }
+                            className={`cursor-pointer rounded-lg border px-2.5 py-2 text-[11px] font-semibold ${
+                              config.sidebarStyle === st.id
+                                ? 'border-stone-900 bg-stone-900 text-white dark:border-stone-100 dark:bg-stone-100 dark:text-stone-950'
+                                : 'border-stone-200 bg-white text-stone-700 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-300'
+                            }`}
+                          >
+                            {isAr ? st.nameAr : st.nameEn}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="flex gap-2">
+                      {(['right', 'left'] as const).map((side) => (
+                        <button
+                          key={side}
+                          type="button"
+                          onClick={() => onChange((prev) => ({ ...prev, sidebarSide: side }))}
+                          className={`flex-1 cursor-pointer rounded-lg border py-1.5 text-xs font-semibold ${
+                            config.sidebarSide === side
+                              ? 'border-stone-900 bg-stone-100 text-stone-900 dark:border-stone-300 dark:bg-stone-800 dark:text-stone-100'
+                              : 'border-stone-200 text-stone-600 dark:border-stone-700 dark:text-stone-400'
+                          }`}
+                        >
+                          {side === 'right'
+                            ? isAr
+                              ? 'جهة اليمين'
+                              : 'Right Side'
+                            : isAr
+                            ? 'جهة اليسار'
+                            : 'Left Side'}
+                        </button>
+                      ))}
+                    </div>
+
+                    {config.sidebarStyle !== 'compact-icons' && (
+                      <div>
+                        <div className="flex justify-between text-xs text-stone-700 dark:text-stone-300">
+                          <span>{isAr ? 'عرض القائمة الجانبية' : 'Sidebar Width'}</span>
+                          <span className="tabular-nums">{config.sidebarWidth}px</span>
+                        </div>
+                        <input
+                          type="range"
+                          min={220}
+                          max={320}
+                          value={config.sidebarWidth}
+                          onChange={(e) =>
+                            onChange((prev) => ({
+                              ...prev,
+                              sidebarWidth: Number(e.target.value),
+                            }))
+                          }
+                          className="mt-1 w-full accent-stone-900 dark:accent-stone-100"
+                        />
+                      </div>
+                    )}
+
+                    <div className="grid grid-cols-2 gap-2">
+                      <label className="flex cursor-pointer items-center justify-between rounded-lg border border-stone-200 px-3 py-2 text-xs dark:border-stone-800">
+                        <span className="text-stone-700 dark:text-stone-300">
+                          {isAr ? 'بحث داخل القائمة' : 'Sidebar Search'}
+                        </span>
+                        <input
+                          type="checkbox"
+                          checked={config.visibility.sidebarSearch}
+                          onChange={(e) =>
+                            onChange((prev) => ({
+                              ...prev,
+                              visibility: {
+                                ...prev.visibility,
+                                sidebarSearch: e.target.checked,
+                              },
+                            }))
+                          }
+                          className="h-4 w-4 accent-stone-900"
+                        />
+                      </label>
+                      <label className="flex cursor-pointer items-center justify-between rounded-lg border border-stone-200 px-3 py-2 text-xs dark:border-stone-800">
+                        <span className="text-stone-700 dark:text-stone-300">
+                          {isAr ? 'بطاقة الإجراء السفلية' : 'Sidebar Footer CTA'}
+                        </span>
+                        <input
+                          type="checkbox"
+                          checked={config.visibility.sidebarFooterCard}
+                          onChange={(e) =>
+                            onChange((prev) => ({
+                              ...prev,
+                              visibility: {
+                                ...prev.visibility,
+                                sidebarFooterCard: e.target.checked,
+                              },
+                            }))
+                          }
+                          className="h-4 w-4 accent-stone-900"
+                        />
+                      </label>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2">
+                      <input
+                        type="text"
+                        value={config.sidebarTitle}
+                        onChange={(e) =>
+                          onChange((prev) => ({ ...prev, sidebarTitle: e.target.value }))
+                        }
+                        placeholder={isAr ? 'عنوان القائمة' : 'Sidebar title'}
+                        className={inputBase}
+                      />
+                      <input
+                        type="text"
+                        value={config.sidebarCtaLabel}
+                        onChange={(e) =>
+                          onChange((prev) => ({ ...prev, sidebarCtaLabel: e.target.value }))
+                        }
+                        placeholder={isAr ? 'نص زر البطاقة' : 'Footer CTA'}
+                        className={inputBase}
+                      />
+                    </div>
+
+                    <div className="space-y-2 pt-1">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-semibold text-stone-700 dark:text-stone-300">
+                          {isAr ? 'عناصر القائمة الجانبية' : 'Sidebar Items'}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onChange((prev) => ({
+                              ...prev,
+                              sidebarItems: [
+                                ...prev.sidebarItems,
+                                {
+                                  id: `side-${Date.now()}`,
+                                  label: isAr ? 'عنصر جديد' : 'New Item',
+                                  href: '#hero',
+                                  caption: isAr ? 'وصف مختصر' : 'Short caption',
+                                  icon: 'star',
+                                },
+                              ],
+                            }))
+                          }
+                          className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-stone-200 px-2.5 py-1 text-[11px] font-semibold dark:border-stone-700 dark:text-stone-200"
+                        >
+                          <Plus className="h-3 w-3" />
+                          <span>{isAr ? 'إضافة عنصر' : 'Add Item'}</span>
+                        </button>
+                      </div>
+
+                      {config.sidebarItems.map((item, idx) => (
+                        <div
+                          key={item.id}
+                          className="space-y-1.5 rounded-xl border border-stone-200 bg-stone-50 p-2.5 dark:border-stone-800 dark:bg-stone-950"
+                        >
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                onChange((prev) => ({
+                                  ...prev,
+                                  sidebarItems: moveItem(prev.sidebarItems, idx, -1),
+                                }))
+                              }
+                              className="cursor-pointer p-1 text-stone-400 hover:text-stone-900 dark:hover:text-stone-100"
+                            >
+                              <ArrowUp className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                onChange((prev) => ({
+                                  ...prev,
+                                  sidebarItems: moveItem(prev.sidebarItems, idx, 1),
+                                }))
+                              }
+                              className="cursor-pointer p-1 text-stone-400 hover:text-stone-900 dark:hover:text-stone-100"
+                            >
+                              <ArrowDown className="h-3.5 w-3.5" />
+                            </button>
+                            <select
+                              value={item.icon || 'home'}
+                              onChange={(e) =>
+                                onChange((prev) => {
+                                  const next = [...prev.sidebarItems];
+                                  next[idx] = {
+                                    ...next[idx],
+                                    icon: e.target.value as SidebarIconName,
+                                  };
+                                  return { ...prev, sidebarItems: next };
+                                })
+                              }
+                              className="rounded-md border border-stone-200 bg-white px-1.5 py-1 text-[11px] dark:border-stone-700 dark:bg-stone-900"
+                            >
+                              <option value="home">Home</option>
+                              <option value="film">Film</option>
+                              <option value="layers">Layers</option>
+                              <option value="grid">Grid</option>
+                              <option value="tag">Tag</option>
+                              <option value="message">Chat</option>
+                              <option value="star">Star</option>
+                              <option value="briefcase">Work</option>
+                            </select>
+                            <input
+                              type="text"
+                              value={item.label}
+                              onChange={(e) =>
+                                onChange((prev) => {
+                                  const next = [...prev.sidebarItems];
+                                  next[idx] = { ...next[idx], label: e.target.value };
+                                  return { ...prev, sidebarItems: next };
+                                })
+                              }
+                              className={`min-w-0 flex-1 ${inputBase}`}
+                            />
+                            <button
+                              type="button"
+                              onClick={() =>
+                                onChange((prev) => ({
+                                  ...prev,
+                                  sidebarItems: prev.sidebarItems.filter(
+                                    (s) => s.id !== item.id
+                                  ),
+                                }))
+                              }
+                              className="cursor-pointer p-1 text-stone-400 hover:text-red-600"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                          <div className="grid grid-cols-2 gap-1.5">
+                            <input
+                              type="text"
+                              value={item.caption || ''}
+                              onChange={(e) =>
+                                onChange((prev) => {
+                                  const next = [...prev.sidebarItems];
+                                  next[idx] = { ...next[idx], caption: e.target.value };
+                                  return { ...prev, sidebarItems: next };
+                                })
+                              }
+                              placeholder={isAr ? 'وصف فرعي' : 'Caption'}
+                              className={inputBase}
+                            />
+                            <input
+                              type="text"
+                              dir="ltr"
+                              value={item.href}
+                              onChange={(e) =>
+                                onChange((prev) => {
+                                  const next = [...prev.sidebarItems];
+                                  next[idx] = { ...next[idx], href: e.target.value };
+                                  return { ...prev, sidebarItems: next };
+                                })
+                              }
+                              placeholder="#section"
+                              className={inputBase}
+                            />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* 2. MEDIA & LAYERING */}
+          {activeSection === 'media' && (
+            <div className="space-y-5">
+              <div>
+                <h3 className="text-sm font-bold text-stone-900 dark:text-stone-50">
+                  {isAr ? 'موضع الصورة بالنسبة للنص' : 'Hero Image Layering'}
+                </h3>
+                <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">
+                  {isAr
+                    ? 'اختر وضع الصورة خلف الكلام بشفافية، أمام الكلام كطبقة بارزة، أو بجانبه.'
+                    : 'Place media behind text with opacity/scrim, in front as a floating stage, or split.'}
+                </p>
+                <div className="mt-3 grid grid-cols-2 gap-2">
+                  {(
+                    [
+                      { id: 'behind', label: isAr ? 'خلف الكلام (بشفافية)' : 'Behind Text' },
+                      { id: 'foreground', label: isAr ? 'أمام الكلام (طبقة عائمة)' : 'Foreground Stage' },
+                      { id: 'split', label: isAr ? 'بجانب الكلام (مقسم)' : 'Split Beside Text' },
+                      { id: 'hidden', label: isAr ? 'إخفاء الصورة' : 'Hidden' },
+                    ] as { id: ImagePlacement; label: string }[]
+                  ).map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() =>
+                        onChange((prev) => ({
+                          ...prev,
+                          heroMedia: { ...prev.heroMedia, placement: opt.id },
+                        }))
+                      }
+                      className={`cursor-pointer rounded-lg border px-3 py-2 text-xs font-semibold transition-colors ${
+                        config.heroMedia.placement === opt.id
+                          ? 'border-stone-900 bg-stone-900 text-white dark:border-stone-100 dark:bg-stone-100 dark:text-stone-950'
+                          : 'border-stone-200 bg-white text-stone-700 hover:bg-stone-50 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-300'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300">
+                  {isAr ? 'رابط الصورة أو رفع ملف من جهازك' : 'Image URL or File Upload'}
+                </label>
+                <div className="mt-2 flex gap-2">
+                  <input
+                    type="text"
+                    dir="ltr"
+                    value={config.heroMedia.imageUrl}
+                    onChange={(e) =>
+                      onChange((prev) => ({
+                        ...prev,
+                        heroMedia: { ...prev.heroMedia, imageUrl: e.target.value },
+                      }))
+                    }
+                    placeholder="https://..."
+                    className={`min-w-0 flex-1 ${inputBase}`}
+                  />
+                  <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-stone-200 bg-stone-50 px-3 py-2 text-xs font-semibold text-stone-700 hover:bg-stone-100 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-200">
+                    <Upload className="h-3.5 w-3.5" />
+                    <span>{isAr ? 'رفع' : 'Upload'}</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => handleFileUpload(e, 'hero')}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
+
+                <p className="mt-3 text-[11px] font-medium text-stone-500 dark:text-stone-400">
+                  {isAr ? 'أو اختر من صور الاستوديو الجاهزة:' : 'Or pick from Studio Gallery:'}
+                </p>
+                <div className="mt-2 grid grid-cols-5 gap-2">
+                  {Object.entries(GENERATED_IMAGES).map(([key, url]) => (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() =>
+                        onChange((prev) => ({
+                          ...prev,
+                          heroMedia: { ...prev.heroMedia, imageUrl: url },
+                        }))
+                      }
+                      className={`aspect-square cursor-pointer overflow-hidden rounded-lg border-2 ${
+                        config.heroMedia.imageUrl === url
+                          ? 'border-stone-900 dark:border-stone-100'
+                          : 'border-transparent opacity-75 hover:opacity-100'
+                      }`}
+                    >
+                      <img src={url} alt={key} className="h-full w-full object-cover" />
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-4 border-t border-stone-200 pt-4 dark:border-stone-800">
+                <div>
+                  <div className="flex justify-between text-xs font-semibold text-stone-700 dark:text-stone-300">
+                    <span>{isAr ? 'شفافية الصورة' : 'Image Opacity'}</span>
+                    <span className="tabular-nums">{config.heroMedia.opacity}%</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={5}
+                    max={100}
+                    value={config.heroMedia.opacity}
+                    onChange={(e) =>
+                      onChange((prev) => ({
+                        ...prev,
+                        heroMedia: { ...prev.heroMedia, opacity: Number(e.target.value) },
+                      }))
+                    }
+                    className="mt-1.5 w-full accent-stone-900 dark:accent-stone-100"
+                  />
+                </div>
+
+                <div>
+                  <div className="flex justify-between text-xs font-semibold text-stone-700 dark:text-stone-300">
+                    <span>{isAr ? 'طبقة التعتيم فوق الخلفية' : 'Contrast Scrim'}</span>
+                    <span className="tabular-nums">{config.heroMedia.scrimOpacity}%</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0}
+                    max={90}
+                    value={config.heroMedia.scrimOpacity}
+                    onChange={(e) =>
+                      onChange((prev) => ({
+                        ...prev,
+                        heroMedia: { ...prev.heroMedia, scrimOpacity: Number(e.target.value) },
+                      }))
+                    }
+                    className="mt-1.5 w-full accent-stone-900 dark:accent-stone-100"
+                  />
+                </div>
+
+                <div>
+                  <div className="flex justify-between text-xs font-semibold text-stone-700 dark:text-stone-300">
+                    <span>{isAr ? 'ضبابية الخلفية (Blur)' : 'Background Blur'}</span>
+                    <span className="tabular-nums">{config.heroMedia.blurAmount}px</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0}
+                    max={20}
+                    value={config.heroMedia.blurAmount}
+                    onChange={(e) =>
+                      onChange((prev) => ({
+                        ...prev,
+                        heroMedia: { ...prev.heroMedia, blurAmount: Number(e.target.value) },
+                      }))
+                    }
+                    className="mt-1.5 w-full accent-stone-900 dark:accent-stone-100"
+                  />
+                </div>
+
+                <div>
+                  <div className="flex justify-between text-xs font-semibold text-stone-700 dark:text-stone-300">
+                    <span>{isAr ? 'استدارة حواف الإطار' : 'Corner Radius'}</span>
+                    <span className="tabular-nums">{config.heroMedia.borderRadius}px</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0}
+                    max={32}
+                    value={config.heroMedia.borderRadius}
+                    onChange={(e) =>
+                      onChange((prev) => ({
+                        ...prev,
+                        heroMedia: { ...prev.heroMedia, borderRadius: Number(e.target.value) },
+                      }))
+                    }
+                    className="mt-1.5 w-full accent-stone-900 dark:accent-stone-100"
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* 3. SMART VIDEO PLAYER */}
+          {activeSection === 'video' && (
+            <div className="space-y-5">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="text-sm font-bold text-stone-900 dark:text-stone-50">
+                    {isAr ? 'مشغّل الفيديو الذكي المدمج' : 'Smart Embedded Video'}
+                  </h3>
+                  <p className="text-xs text-stone-500 dark:text-stone-400">
+                    {isAr
+                      ? 'يعرض الفيديو داخل صفحتك بدون إظهار الرابط أو تحويل الزائر لموقع آخر.'
+                      : 'Plays inline inside your page without exposing external links.'}
+                  </p>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={config.video.enabled}
+                  onChange={(e) =>
+                    onChange((prev) => ({
+                      ...prev,
+                      video: { ...prev.video, enabled: e.target.checked },
+                    }))
+                  }
+                  className="h-4 w-4 accent-stone-900 dark:accent-stone-100"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300">
+                  {isAr
+                    ? 'رابط الفيديو (يوتيوب / ستوري / تيك توك / فيسبوك / ريلز / MP4)'
+                    : 'Video URL (YouTube / Shorts / TikTok / Facebook / Reels / MP4)'}
+                </label>
+                <input
+                  type="text"
+                  dir="ltr"
+                  value={config.video.rawUrl}
+                  onChange={(e) =>
+                    onChange((prev) => ({
+                      ...prev,
+                      video: { ...prev.video, rawUrl: e.target.value },
+                    }))
+                  }
+                  placeholder="https://www.youtube.com/shorts/..."
+                  className={`mt-1.5 w-full ${inputBase}`}
+                />
+                <div className="mt-2 flex items-center justify-between text-[11px] text-stone-500 dark:text-stone-400">
+                  <span>{parsedVideo.platformLabel}</span>
+                  <span className="tabular-nums">{parsedVideo.effectiveAspect}</span>
+                </div>
+              </div>
+
+              <div>
+                <span className="block text-xs font-semibold text-stone-700 dark:text-stone-300">
+                  {isAr ? 'جرّب نماذج جاهزة:' : 'Quick Test Samples:'}
+                </span>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {SAMPLE_VIDEO_PRESETS.map((sample) => (
+                    <button
+                      key={sample.id}
+                      type="button"
+                      onClick={() =>
+                        onChange((prev) => ({
+                          ...prev,
+                          video: { ...prev.video, rawUrl: sample.url, enabled: true },
+                        }))
+                      }
+                      className={`cursor-pointer rounded-lg border px-2.5 py-1.5 text-[11px] font-medium transition-colors ${
+                        config.video.rawUrl === sample.url
+                          ? 'border-stone-900 bg-stone-900 text-white dark:border-stone-100 dark:bg-stone-100 dark:text-stone-950'
+                          : 'border-stone-200 bg-white text-stone-700 hover:bg-stone-50 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-300'
+                      }`}
+                    >
+                      {isAr ? sample.labelAr : sample.labelEn}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300">
+                  {isAr ? 'نسبة العرض والارتفاع' : 'Aspect Ratio Adaptation'}
+                </label>
+                <div className="mt-2 grid grid-cols-4 gap-1.5">
+                  {(
+                    [
+                      { id: 'auto', label: isAr ? 'تلقائي' : 'Auto' },
+                      { id: '16:9', label: '16:9' },
+                      { id: '9:16', label: '9:16' },
+                      { id: '1:1', label: '1:1' },
+                    ] as { id: VideoAspectOverride; label: string }[]
+                  ).map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() =>
+                        onChange((prev) => ({
+                          ...prev,
+                          video: { ...prev.video, aspectOverride: opt.id },
+                        }))
+                      }
+                      className={`cursor-pointer rounded-lg border py-2 text-[11px] font-semibold ${
+                        config.video.aspectOverride === opt.id
+                          ? 'border-stone-900 bg-stone-900 text-white dark:border-stone-100 dark:bg-stone-100 dark:text-stone-950'
+                          : 'border-stone-200 bg-white text-stone-700 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-300'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300">
+                  {isAr ? 'أسلوب التشغيل' : 'Playback Trigger'}
+                </label>
+                <div className="mt-2 grid grid-cols-2 gap-2">
+                  {(
+                    [
+                      { id: 'click', label: isAr ? 'عند الضغط على التشغيل' : 'Play on Click' },
+                      { id: 'autoplay', label: isAr ? 'تشغيل مباشر' : 'Autoplay Inline' },
+                    ] as { id: VideoTriggerMode; label: string }[]
+                  ).map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() =>
+                        onChange((prev) => ({
+                          ...prev,
+                          video: { ...prev.video, triggerMode: opt.id },
+                        }))
+                      }
+                      className={`cursor-pointer rounded-lg border px-3 py-2 text-xs font-semibold ${
+                        config.video.triggerMode === opt.id
+                          ? 'border-stone-900 bg-stone-900 text-white dark:border-stone-100 dark:bg-stone-100 dark:text-stone-950'
+                          : 'border-stone-200 bg-white text-stone-700 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-300'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-stone-200 bg-stone-50 p-3 dark:border-stone-800 dark:bg-stone-950">
+                <input
+                  type="checkbox"
+                  checked={config.video.hidePlatformChrome}
+                  onChange={(e) =>
+                    onChange((prev) => ({
+                      ...prev,
+                      video: { ...prev.video, hidePlatformChrome: e.target.checked },
+                    }))
+                  }
+                  className="mt-0.5 h-4 w-4 accent-stone-900"
+                />
+                <div>
+                  <span className="block text-xs font-bold text-stone-900 dark:text-stone-100">
+                    {isAr
+                      ? 'عزل الفيديو المنفرد وإخفاء أسهم التيك توك الجانبية'
+                      : 'Isolate Single Video (Hide TikTok Side Arrows)'}
+                  </span>
+                  <span className="mt-0.5 block text-[11px] text-stone-500 dark:text-stone-400">
+                    {isAr
+                      ? 'يمنع ظهور أسهم التنقل للفيديو السابق أو التالي ويكتفي بعرض الفيديو المحدد فقط.'
+                      : 'Prevents prev/next feed carousel arrows on TikTok embeds.'}
+                  </span>
+                </div>
+              </label>
+            </div>
+          )}
+
+          {/* 4. COLORS & BILINGUAL TYPOGRAPHY SYSTEM */}
+          {activeSection === 'colors' && (
+            <div className="space-y-6">
+              {/* Quick Page Language & Light/Dark Mode */}
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    onChange((prev) =>
+                      switchConfigLanguage(prev, prev.language === 'ar' ? 'en' : 'ar')
+                    )
+                  }
+                  className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-stone-200 bg-stone-50 py-2.5 text-xs font-semibold text-stone-900 hover:bg-stone-100 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100"
+                >
+                  <Languages className="h-3.5 w-3.5" />
+                  <span>
+                    {config.language === 'ar' ? 'لغة الصفحة: عربي (RTL)' : 'Page: English (LTR)'}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    onChange((prev) =>
+                      toggleConfigLightDark(
+                        prev,
+                        prev.colors.mode === 'light' ? 'dark' : 'light'
+                      )
+                    )
+                  }
+                  className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-stone-200 bg-stone-50 py-2.5 text-xs font-semibold text-stone-900 hover:bg-stone-100 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100"
+                >
+                  {config.colors.mode === 'light' ? (
+                    <>
+                      <Sun className="h-3.5 w-3.5" />
+                      <span>{isAr ? 'النمط: نهاري' : 'Mode: Light'}</span>
+                    </>
+                  ) : (
+                    <>
+                      <Moon className="h-3.5 w-3.5" />
+                      <span>{isAr ? 'النمط: ليلي' : 'Mode: Dark'}</span>
+                    </>
+                  )}
+                </button>
+              </div>
+
+              {/* Bilingual Typography Personas (The 5+3 Encylopedia) */}
+              <div className="space-y-3 border-t border-stone-200 pt-4 dark:border-stone-800">
+                <div>
+                  <h3 className="text-sm font-bold text-stone-900 dark:text-stone-50">
+                    {isAr
+                      ? 'موسوعة شخصيات الخطوط العربية والإنجليزية'
+                      : 'Bilingual Typography Personas'}
+                  </h3>
+                  <p className="mt-0.5 text-[11px] text-stone-500 dark:text-stone-400">
+                    {isAr
+                      ? 'اختر شخصية الخط المناسبة لمتجرك، وتتبدل تلقائياً بين العربي والإنجليزي.'
+                      : 'Each persona pairs Arabic & English heading/body fonts automatically.'}
+                  </p>
+                </div>
+
+                <div className="space-y-2">
+                  {TYPOGRAPHY_PERSONAS.map((persona) => {
+                    const active = config.typographyPersona === persona.id;
+                    return (
+                      <button
+                        key={persona.id}
+                        type="button"
+                        onClick={() =>
+                          onChange((prev) => applyTypographyPersona(prev, persona.id))
+                        }
+                        className={`w-full cursor-pointer rounded-xl border p-3 text-start transition-colors ${
+                          active
+                            ? 'border-stone-900 bg-stone-900 text-white dark:border-stone-100 dark:bg-stone-100 dark:text-stone-950'
+                            : 'border-stone-200 bg-white text-stone-900 hover:bg-stone-50 dark:border-stone-800 dark:bg-stone-950 dark:text-stone-100 dark:hover:bg-stone-800'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-bold">
+                            {isAr ? persona.nameAr : persona.nameEn}
+                          </span>
+                          <span
+                            className={`text-[10px] ${
+                              active ? 'opacity-80' : 'text-stone-500 dark:text-stone-400'
+                            }`}
+                          >
+                            {persona.arHeading} + {persona.enHeading}
+                          </span>
+                        </div>
+                        <p
+                          className={`mt-1 text-[11px] ${
+                            active ? 'opacity-80' : 'text-stone-500 dark:text-stone-400'
+                          }`}
+                        >
+                          {isAr ? persona.useCaseAr : persona.useCaseEn}
+                        </p>
+                        <div
+                          className="mt-2 flex items-center justify-between border-t border-current/15 pt-1.5 text-xs"
+                        >
+                          <span style={{ fontFamily: `'${persona.arHeading}', serif` }}>
+                            {persona.sampleAr}
+                          </span>
+                          <span dir="ltr" style={{ fontFamily: `'${persona.enHeading}', serif` }}>
+                            {persona.sampleEn}
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Granular Font Overrides */}
+              <div className="space-y-2.5 border-t border-stone-200 pt-4 dark:border-stone-800">
+                <h4 className="text-xs font-bold text-stone-800 dark:text-stone-200">
+                  {isAr ? 'تخصيص دقيق لكل خط على حدة' : 'Custom Per-Slot Font Overrides'}
+                </h4>
+                <div className="grid grid-cols-1 gap-2">
+                  <div>
+                    <label className="block text-[11px] font-medium text-stone-600 dark:text-stone-400">
+                      {isAr ? 'خط العناوين العربية' : 'Arabic Heading Font'}
+                    </label>
+                    <select
+                      value={config.arHeadingFont}
+                      onChange={(e) =>
+                        onChange((prev) => ({ ...prev, arHeadingFont: e.target.value }))
+                      }
+                      className={`mt-1 w-full ${inputBase}`}
+                    >
+                      {ALL_AR_FONTS.map((f) => (
+                        <option key={f.id} value={f.id}>
+                          {f.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-medium text-stone-600 dark:text-stone-400">
+                      {isAr ? 'خط النصوص العربية' : 'Arabic Body Font'}
+                    </label>
+                    <select
+                      value={config.arBodyFont}
+                      onChange={(e) =>
+                        onChange((prev) => ({ ...prev, arBodyFont: e.target.value }))
+                      }
+                      className={`mt-1 w-full ${inputBase}`}
+                    >
+                      {ALL_AR_FONTS.map((f) => (
+                        <option key={f.id} value={f.id}>
+                          {f.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-medium text-stone-600 dark:text-stone-400">
+                      {isAr ? 'خط العناوين الإنجليزية' : 'English Heading Font'}
+                    </label>
+                    <select
+                      value={config.enHeadingFont}
+                      onChange={(e) =>
+                        onChange((prev) => ({ ...prev, enHeadingFont: e.target.value }))
+                      }
+                      className={`mt-1 w-full ${inputBase}`}
+                    >
+                      {ALL_EN_FONTS.map((f) => (
+                        <option key={f.id} value={f.id}>
+                          {f.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-medium text-stone-600 dark:text-stone-400">
+                      {isAr ? 'خط النصوص الإنجليزية' : 'English Body Font'}
+                    </label>
+                    <select
+                      value={config.enBodyFont}
+                      onChange={(e) =>
+                        onChange((prev) => ({ ...prev, enBodyFont: e.target.value }))
+                      }
+                      className={`mt-1 w-full ${inputBase}`}
+                    >
+                      {ALL_EN_FONTS.map((f) => (
+                        <option key={f.id} value={f.id}>
+                          {f.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              {/* 7 Color Encyclopedias: Rouh + DaisyUI + Catppuccin + Radix + Tweakcn + Nice 1000 + Open Color */}
+              <ColorLibrariesStudio config={config} uiLang={uiLang} onChange={onChange} />
+
+              {/* Infinite Custom Color Pickers */}
+              <div className="space-y-3 border-t border-stone-200 pt-4 dark:border-stone-800">
+                <h3 className="text-sm font-bold text-stone-900 dark:text-stone-50">
+                  {isAr ? 'تخصيص لانهائي للألوان' : 'Infinite Custom Colors'}
+                </h3>
+                <div className="grid grid-cols-2 gap-3">
+                  {(
+                    [
+                      { key: 'background', label: isAr ? 'الخلفية' : 'Background' },
+                      { key: 'surface', label: isAr ? 'البطاقات' : 'Surface' },
+                      { key: 'text', label: isAr ? 'النص الأساسي' : 'Text' },
+                      { key: 'mutedText', label: isAr ? 'النص الثانوي' : 'Muted Text' },
+                      { key: 'accent', label: isAr ? 'اللون المميز' : 'Accent' },
+                      { key: 'accentText', label: isAr ? 'نص الزر' : 'Accent Text' },
+                      { key: 'border', label: isAr ? 'الحدود' : 'Borders' },
+                    ] as { key: keyof PageColors; label: string }[]
+                  ).map((item) => (
+                    <label
+                      key={item.key}
+                      className="flex cursor-pointer items-center justify-between rounded-lg border border-stone-200 px-2.5 py-2 text-xs dark:border-stone-800"
+                    >
+                      <span className="text-stone-700 dark:text-stone-300">{item.label}</span>
+                      <input
+                        type="color"
+                        value={String(config.colors[item.key])}
+                        onChange={(e) =>
+                          onChange((prev) => ({
+                            ...prev,
+                            colors: { ...prev.colors, [item.key]: e.target.value },
+                          }))
+                        }
+                        className="h-6 w-7 cursor-pointer rounded border-0 bg-transparent p-0"
+                      />
+                    </label>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* 5. VISIBILITY, LAYOUTS & CONTENT */}
+          {activeSection === 'sections' && (
+            <div className="space-y-6">
+              {/* 4 Store Gallery Layouts & Card Radius */}
+              <div className="space-y-3">
+                <h3 className="text-sm font-bold text-stone-900 dark:text-stone-50">
+                  {isAr ? 'هيكل عرض المعرض والمنتجات (٤ تخطيطات)' : 'Store & Gallery Layout'}
+                </h3>
+                <div className="grid grid-cols-2 gap-2">
+                  {STORE_LAYOUT_MODES.map((lay) => {
+                    const active = config.storeLayout === lay.id;
+                    return (
+                      <button
+                        key={lay.id}
+                        type="button"
+                        onClick={() =>
+                          onChange((prev) => ({
+                            ...prev,
+                            storeLayout: lay.id as StoreLayoutMode,
+                          }))
+                        }
+                        className={`cursor-pointer rounded-xl border p-2.5 text-start transition-colors ${
+                          active
+                            ? 'border-stone-900 bg-stone-900 text-white dark:border-stone-100 dark:bg-stone-100 dark:text-stone-950'
+                            : 'border-stone-200 bg-white text-stone-800 hover:bg-stone-50 dark:border-stone-800 dark:bg-stone-950 dark:text-stone-200'
+                        }`}
+                      >
+                        <span className="block text-xs font-bold">
+                          {isAr ? lay.nameAr : lay.nameEn}
+                        </span>
+                        <span
+                          className={`mt-0.5 block text-[10px] ${
+                            active ? 'opacity-80' : 'text-stone-500 dark:text-stone-400'
+                          }`}
+                        >
+                          {isAr ? lay.descAr : lay.descEn}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div>
+                  <div className="flex justify-between text-xs font-semibold text-stone-700 dark:text-stone-300">
+                    <span>{isAr ? 'استدارة حواف البطاقات' : 'Card Border Radius'}</span>
+                    <span className="tabular-nums">{config.cardRadius ?? 14}px</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0}
+                    max={24}
+                    value={config.cardRadius ?? 14}
+                    onChange={(e) =>
+                      onChange((prev) => ({ ...prev, cardRadius: Number(e.target.value) }))
+                    }
+                    className="mt-1.5 w-full accent-stone-900 dark:accent-stone-100"
+                  />
+                </div>
+
+                <div>
+                  <div className="flex justify-between text-xs font-semibold text-stone-700 dark:text-stone-300">
+                    <span>{isAr ? 'المسافة بين المنتجات (Grid Gap)' : 'Product Grid Gap'}</span>
+                    <span className="tabular-nums">{config.gridGap ?? 24}px</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={8}
+                    max={40}
+                    value={config.gridGap ?? 24}
+                    onChange={(e) =>
+                      onChange((prev) => ({ ...prev, gridGap: Number(e.target.value) }))
+                    }
+                    className="mt-1.5 w-full accent-stone-900 dark:accent-stone-100"
+                  />
+                </div>
+              </div>
+
+              <div className="border-t border-stone-200 pt-4 dark:border-stone-800">
+                <h3 className="text-sm font-bold text-stone-900 dark:text-stone-50">
+                  {isAr ? 'إظهار وإخفاء العناصر والأقسام' : 'Element & Section Visibility'}
+                </h3>
+                <div className="mt-3 grid grid-cols-2 gap-2">
+                  {(
+                    [
+                      { key: 'topNav', label: isAr ? 'القائمة العلوية' : 'Top Navbar' },
+                      { key: 'heroKicker', label: isAr ? 'العنوان التمهيدي' : 'Hero Kicker' },
+                      { key: 'heroSubtitle', label: isAr ? 'النص الوصفي' : 'Hero Subtitle' },
+                      { key: 'heroPrimaryCta', label: isAr ? 'الزر الأساسي' : 'Primary CTA' },
+                      { key: 'heroSecondaryCta', label: isAr ? 'الزر الثانوي' : 'Secondary CTA' },
+                      { key: 'heroMetrics', label: isAr ? 'شريط الأرقام' : 'Metrics Strip' },
+                      { key: 'videoSection', label: isAr ? 'قسم الفيديو' : 'Video Section' },
+                      { key: 'featuresSection', label: isAr ? 'قسم المميزات' : 'Features Grid' },
+                      { key: 'artistStory', label: isAr ? 'قصة الفنان فوق المنتجات' : 'Artist Story' },
+                      { key: 'gallerySection', label: isAr ? 'معرض الأعمال' : 'Gallery' },
+                      { key: 'pricingSection', label: isAr ? 'باقات الأسعار' : 'Pricing' },
+                      { key: 'testimonialsSection', label: isAr ? 'آراء العملاء' : 'Testimonials' },
+                      { key: 'footer', label: isAr ? 'التذييل السفلي' : 'Footer' },
+                    ] as { key: keyof PageConfig['visibility']; label: string }[]
+                  ).map((item) => (
+                    <label
+                      key={item.key}
+                      className="flex cursor-pointer items-center justify-between rounded-lg border border-stone-200 px-3 py-2 text-xs dark:border-stone-800"
+                    >
+                      <span className="text-stone-700 dark:text-stone-300">{item.label}</span>
+                      <input
+                        type="checkbox"
+                        checked={config.visibility[item.key]}
+                        onChange={(e) =>
+                          onChange((prev) => ({
+                            ...prev,
+                            visibility: {
+                              ...prev.visibility,
+                              [item.key]: e.target.checked,
+                            },
+                          }))
+                        }
+                        className="h-4 w-4 accent-stone-900"
+                      />
+                    </label>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-3 border-t border-stone-200 pt-4 dark:border-stone-800">
+                <h3 className="text-sm font-bold text-stone-900 dark:text-stone-50">
+                  {isAr ? 'تعديل النصوص الرئيسية' : 'Edit Main Copy'}
+                </h3>
+                <div>
+                  <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300">
+                    {isAr ? 'العنوان التمهيدي' : 'Hero Kicker'}
+                  </label>
+                  <input
+                    type="text"
+                    value={config.heroKicker}
+                    onChange={(e) =>
+                      onChange((prev) => ({ ...prev, heroKicker: e.target.value }))
+                    }
+                    className={`mt-1 w-full ${inputBase}`}
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300">
+                    {isAr ? 'العنوان الرئيسي الكبير' : 'Hero Headline'}
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={config.heroTitle}
+                    onChange={(e) =>
+                      onChange((prev) => ({ ...prev, heroTitle: e.target.value }))
+                    }
+                    className={`mt-1 w-full ${inputBase}`}
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300">
+                    {isAr ? 'الفقرة التوضيحية' : 'Hero Subtitle'}
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={config.heroSubtitle}
+                    onChange={(e) =>
+                      onChange((prev) => ({ ...prev, heroSubtitle: e.target.value }))
+                    }
+                    className={`mt-1 w-full ${inputBase}`}
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300">
+                      {isAr ? 'نص الزر الأساسي' : 'Primary CTA'}
+                    </label>
+                    <input
+                      type="text"
+                      value={config.heroPrimaryCta}
+                      onChange={(e) =>
+                        onChange((prev) => ({ ...prev, heroPrimaryCta: e.target.value }))
+                      }
+                      className={`mt-1 w-full ${inputBase}`}
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300">
+                      {isAr ? 'نص الزر الثانوي' : 'Secondary CTA'}
+                    </label>
+                    <input
+                      type="text"
+                      value={config.heroSecondaryCta}
+                      onChange={(e) =>
+                        onChange((prev) => ({ ...prev, heroSecondaryCta: e.target.value }))
+                      }
+                      className={`mt-1 w-full ${inputBase}`}
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* 6. SOCIAL LINKS & WHATSAPP */}
+          {activeSection === 'social' && (
+            <div className="space-y-5">
+              <div>
+                <h3 className="text-sm font-bold text-stone-900 dark:text-stone-50">
+                  {isAr ? 'أسلوب عرض روابط التواصل والواتساب' : 'Social & WhatsApp Display'}
+                </h3>
+                <div className="mt-2.5 grid grid-cols-2 gap-2">
+                  {(
+                    [
+                      { id: 'floating-drawer', label: isAr ? 'أيقونة تفتح وتغلق' : 'Expandable Fab' },
+                      { id: 'footer-bar', label: isAr ? 'روابط في التذييل' : 'Footer Bar' },
+                      { id: 'inline-hero', label: isAr ? 'أزرار مدمجة بالهيرو' : 'Inline Hero' },
+                      { id: 'side-dock', label: isAr ? 'شريط عائم ثابت' : 'Side Dock' },
+                    ] as { id: SocialDisplayStyle; label: string }[]
+                  ).map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() =>
+                        onChange((prev) => ({ ...prev, socialDisplayStyle: opt.id }))
+                      }
+                      className={`cursor-pointer rounded-lg border px-3 py-2 text-xs font-semibold ${
+                        config.socialDisplayStyle === opt.id
+                          ? 'border-stone-900 bg-stone-900 text-white dark:border-stone-100 dark:bg-stone-100 dark:text-stone-950'
+                          : 'border-stone-200 bg-white text-stone-700 hover:bg-stone-50 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-300'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-3 border-t border-stone-200 pt-4 dark:border-stone-800">
+                <h3 className="text-sm font-bold text-stone-900 dark:text-stone-50">
+                  {isAr ? 'إعدادات الواتساب المباشر' : 'Direct WhatsApp Settings'}
+                </h3>
+                <div>
+                  <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300">
+                    {isAr ? 'رقم الواتساب (صيغة دولية بدون +)' : 'WhatsApp Number'}
+                  </label>
+                  <input
+                    type="text"
+                    dir="ltr"
+                    value={config.whatsappNumber}
+                    onChange={(e) =>
+                      onChange((prev) => ({ ...prev, whatsappNumber: e.target.value }))
+                    }
+                    placeholder="201000000000"
+                    className={`mt-1 w-full ${inputBase}`}
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300">
+                    {isAr ? 'رسالة الترحيب التلقائية' : 'Welcome Message'}
+                  </label>
+                  <input
+                    type="text"
+                    value={config.whatsappWelcome}
+                    onChange={(e) =>
+                      onChange((prev) => ({ ...prev, whatsappWelcome: e.target.value }))
+                    }
+                    className={`mt-1 w-full ${inputBase}`}
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-2.5 border-t border-stone-200 pt-4 dark:border-stone-800">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-sm font-bold text-stone-900 dark:text-stone-50">
+                    {isAr ? 'حسابات التواصل الاجتماعي' : 'Social Channels'}
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onChange((prev) => ({
+                        ...prev,
+                        socialLinks: [
+                          ...prev.socialLinks,
+                          {
+                            id: `soc-${Date.now()}`,
+                            platform: 'instagram',
+                            label: isAr ? 'حساب جديد' : 'New Account',
+                            url: 'https://instagram.com',
+                            enabled: true,
+                          },
+                        ],
+                      }))
+                    }
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-stone-200 px-2.5 py-1 text-[11px] font-semibold dark:border-stone-700 dark:text-stone-200"
+                  >
+                    <Plus className="h-3 w-3" />
+                    <span>{isAr ? 'إضافة حساب' : 'Add'}</span>
+                  </button>
+                </div>
+
+                {config.socialLinks.map((soc, idx) => (
+                  <div
+                    key={soc.id}
+                    className="space-y-2 rounded-xl border border-stone-200 bg-stone-50 p-3 dark:border-stone-800 dark:bg-stone-950"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <select
+                        value={soc.platform}
+                        onChange={(e) =>
+                          onChange((prev) => {
+                            const next = [...prev.socialLinks];
+                            next[idx] = {
+                              ...next[idx],
+                              platform: e.target.value as SocialPlatform,
+                            };
+                            return { ...prev, socialLinks: next };
+                          })
+                        }
+                        className="rounded-md border border-stone-200 bg-white px-2 py-1 text-xs dark:border-stone-700 dark:bg-stone-900"
+                      >
+                        <option value="whatsapp">WhatsApp</option>
+                        <option value="instagram">Instagram</option>
+                        <option value="tiktok">TikTok</option>
+                        <option value="youtube">YouTube</option>
+                        <option value="facebook">Facebook</option>
+                        <option value="x">X</option>
+                        <option value="linkedin">LinkedIn</option>
+                        <option value="website">Website</option>
+                      </select>
+
+                      <div className="flex items-center gap-2">
+                        <label className="flex items-center gap-1 text-[11px] text-stone-600 dark:text-stone-300">
+                          <input
+                            type="checkbox"
+                            checked={soc.enabled}
+                            onChange={(e) =>
+                              onChange((prev) => {
+                                const next = [...prev.socialLinks];
+                                next[idx] = { ...next[idx], enabled: e.target.checked };
+                                return { ...prev, socialLinks: next };
+                              })
+                            }
+                            className="h-3.5 w-3.5 accent-stone-900"
+                          />
+                          <span>{isAr ? 'مفعل' : 'Active'}</span>
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onChange((prev) => ({
+                              ...prev,
+                              socialLinks: prev.socialLinks.filter((s) => s.id !== soc.id),
+                            }))
+                          }
+                          className="cursor-pointer p-1 text-stone-400 hover:text-red-600"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2">
+                      <input
+                        type="text"
+                        value={soc.label}
+                        onChange={(e) =>
+                          onChange((prev) => {
+                            const next = [...prev.socialLinks];
+                            next[idx] = { ...next[idx], label: e.target.value };
+                            return { ...prev, socialLinks: next };
+                          })
+                        }
+                        className={inputBase}
+                      />
+                      {soc.platform !== 'whatsapp' && (
+                        <input
+                          type="text"
+                          dir="ltr"
+                          value={soc.url}
+                          onChange={(e) =>
+                            onChange((prev) => {
+                              const next = [...prev.socialLinks];
+                              next[idx] = { ...next[idx], url: e.target.value };
+                              return { ...prev, socialLinks: next };
+                            })
+                          }
+                          className={inputBase}
+                        />
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Bottom Studio Action Bar */}
+        <div className="flex items-center justify-between gap-2 border-t border-stone-200 bg-stone-50 px-4 py-3 dark:border-stone-800 dark:bg-stone-950">
+          <button
+            type="button"
+            onClick={onResetTheme}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-3 py-2 text-xs font-semibold text-stone-700 hover:bg-stone-100 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200 dark:hover:bg-stone-800"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+            <span>{isAr ? 'استعادة الافتراضي' : 'Reset Default'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={triggerManualSave}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-stone-900 px-4 py-2 text-xs font-semibold text-white hover:bg-stone-800 dark:bg-stone-100 dark:text-stone-950 dark:hover:bg-stone-200"
+          >
+            <Check className="h-3.5 w-3.5" />
+            <span>
+              {savedNotice
+                ? isAr
+                  ? 'تم الحفظ'
+                  : 'Saved'
+                : isAr
+                ? 'حفظ التغييرات'
+                : 'Save Changes'}
+            </span>
+          </button>
+        </div>
+      </aside>
+
+      {/* Live Preview Viewport Area */}
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+        {/* Viewport Toolbar */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-200 bg-white px-5 py-2.5 dark:border-stone-800 dark:bg-stone-900">
+          <div className="flex items-center gap-1.5 rounded-lg bg-stone-100 p-1 dark:bg-stone-950">
+            {(
+              [
+                { id: 'desktop', label: isAr ? 'سطح المكتب' : 'Desktop', icon: Monitor },
+                { id: 'tablet', label: isAr ? 'تابلت' : 'Tablet', icon: Tablet },
+                { id: 'mobile', label: isAr ? 'جوال' : 'Mobile', icon: Smartphone },
+              ] as {
+                id: ViewportSize;
+                label: string;
+                icon: React.ComponentType<{ className?: string }>;
+              }[]
+            ).map((vp) => {
+              const Icon = vp.icon;
+              const active = viewport === vp.id;
+              return (
+                <button
+                  key={vp.id}
+                  type="button"
+                  onClick={() => setViewport(vp.id)}
+                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
+                    active
+                      ? 'bg-white text-stone-900 shadow-xs dark:bg-stone-800 dark:text-stone-50'
+                      : 'text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100'
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">{vp.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="flex items-center gap-2">
+            {/* Quick Page AR/EN & Light/Dark toggles right in Canvas Bar */}
+            <button
+              type="button"
+              onClick={() =>
+                onChange((prev) =>
+                  switchConfigLanguage(prev, prev.language === 'ar' ? 'en' : 'ar')
+                )
+              }
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-stone-200 px-2.5 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-50 dark:border-stone-700 dark:text-stone-200 dark:hover:bg-stone-800"
+            >
+              <Languages className="h-3.5 w-3.5" />
+              <span>{config.language === 'ar' ? 'EN' : 'عربي'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                onChange((prev) =>
+                  toggleConfigLightDark(
+                    prev,
+                    prev.colors.mode === 'light' ? 'dark' : 'light'
+                  )
+                )
+              }
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-stone-200 px-2.5 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-50 dark:border-stone-700 dark:text-stone-200 dark:hover:bg-stone-800"
+            >
+              {config.colors.mode === 'light' ? (
+                <Moon className="h-3.5 w-3.5" />
+              ) : (
+                <Sun className="h-3.5 w-3.5" />
+              )}
+              <span>
+                {config.colors.mode === 'light'
+                  ? isAr
+                    ? 'ليلي'
+                    : 'Dark'
+                  : isAr
+                  ? 'نهاري'
+                  : 'Light'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onOpenFullscreen}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-stone-200 px-3 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-50 dark:border-stone-700 dark:text-stone-200 dark:hover:bg-stone-800"
+            >
+              <Maximize2 className="h-3.5 w-3.5" />
+              <span>{isAr ? 'ملء الشاشة' : 'Fullscreen'}</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Live Canvas Frame */}
+        <div className="studio-scroll flex-1 overflow-y-auto p-4 md:p-6">
+          <div
+            className={`mx-auto overflow-hidden rounded-2xl border border-stone-300 shadow-lg transition-all duration-200 dark:border-stone-800 ${viewportWidthClass}`}
+          >
+            <LandingRenderer
+              config={config}
+              insidePreviewFrame
+              compactPreview={viewport === 'mobile'}
+            />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};

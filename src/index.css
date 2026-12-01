@@ -1,0 +1,519 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  /* Bilingual Typography Defaults */
+  --font-ar-heading: 'Amiri', serif;
+  --font-ar-body: 'IBM Plex Sans Arabic', sans-serif;
+  --font-en-heading: 'Playfair Display', serif;
+  --font-en-body: 'IBM Plex Sans', sans-serif;
+
+  /* Rouh Control Studio Default: Aswan Terracotta */
+  --bg-main: #FAF6F0;
+  --bg-secondary: #F2EBE1;
+  --bg-card: #FFFFFF;
+  --text-primary: #2B2118;
+  --text-secondary: #6F5E4E;
+  --accent-primary: #B55233;
+  --accent-secondary: #D98A4E;
+  --border-color: #E5D9C8;
+  --card-radius: 14px;
+  --grid-gap: 24px;
+}
+
+/* =========================================================
+   موسوعة الـ 35 سمة المتكاملة لـ "استوديو روح التحكم" (35 Full Themes)
+   ========================================================= */
+[data-theme="light"],
+[data-theme="daisyui-light"] {
+  --bg-main: #FFFFFF; --bg-secondary: #F2F2F2; --bg-card: #FFFFFF;
+  --text-primary: #1F2937; --text-secondary: #6B7280;
+  --accent-primary: #570DF8; --accent-secondary: #F000B8; --border-color: #E5E7EB;
+}
+[data-theme="dark"],
+[data-theme="daisyui-dark"] {
+  --bg-main: #1D232A; --bg-secondary: #191E24; --bg-card: #2A323C;
+  --text-primary: #A6ADBB; --text-secondary: #748094;
+  --accent-primary: #661AE6; --accent-secondary: #D926AA; --border-color: #38414E;
+}
+[data-theme="cupcake"],
+[data-theme="daisyui-cupcake"] {
+  --bg-main: #FAF7F5; --bg-secondary: #EFEAE6; --bg-card: #FFFFFF;
+  --text-primary: #291334; --text-secondary: #6D5A78;
+  --accent-primary: #65C3C8; --accent-secondary: #EF9FBC; --border-color: #E7E2DF;
+}
+[data-theme="bumblebee"],
+[data-theme="daisyui-bumblebee"] {
+  --bg-main: #FFFFFF; --bg-secondary: #F9FAFB; --bg-card: #FFFFFF;
+  --text-primary: #18181B; --text-secondary: #52525B;
+  --accent-primary: #E0A82E; --accent-secondary: #F9D72F; --border-color: #E4E4E7;
+}
+[data-theme="emerald"],
+[data-theme="daisyui-emerald"] {
+  --bg-main: #FFFFFF; --bg-secondary: #F3F4F6; --bg-card: #FFFFFF;
+  --text-primary: #333C4D; --text-secondary: #667085;
+  --accent-primary: #66CC8A; --accent-secondary: #377CFB; --border-color: #E5E7EB;
+}
+[data-theme="corporate"],
+[data-theme="daisyui-corporate"] {
+  --bg-main: #FFFFFF; --bg-secondary: #F8FAFC; --bg-card: #FFFFFF;
+  --text-primary: #181A2A; --text-secondary: #64748B;
+  --accent-primary: #4B6BFB; --accent-secondary: #7B92B2; --border-color: #E2E8F0;
+}
+[data-theme="synthwave"],
+[data-theme="daisyui-synthwave"] {
+  --bg-main: #1A103C; --bg-secondary: #130B2E; --bg-card: #241752;
+  --text-primary: #F9F7FD; --text-secondary: #B8A9E6;
+  --accent-primary: #E779C1; --accent-secondary: #58C7F3; --border-color: #352375;
+}
+[data-theme="retro"],
+[data-theme="daisyui-retro"] {
+  --bg-main: #ECE3CA; --bg-secondary: #E4D8B4; --bg-card: #F4EFE0;
+  --text-primary: #282425; --text-secondary: #5C5355;
+  --accent-primary: #EF9995; --accent-secondary: #A4CBB4; --border-color: #D6C79C;
+}
+[data-theme="cyberpunk"],
+[data-theme="daisyui-cyberpunk"] {
+  --bg-main: #FFEE00; --bg-secondary: #E6D600; --bg-card: #FFF566;
+  --text-primary: #000000; --text-secondary: #262626;
+  --accent-primary: #FF7598; --accent-secondary: #75D1F0; --border-color: #CCB800;
+}
+[data-theme="valentine"],
+[data-theme="daisyui-valentine"] {
+  --bg-main: #F0D6E8; --bg-secondary: #E6C3DC; --bg-card: #FAF0F7;
+  --text-primary: #632C3B; --text-secondary: #8F4D5F;
+  --accent-primary: #E96D7B; --accent-secondary: #A991F7; --border-color: #D9B0CE;
+}
+[data-theme="halloween"],
+[data-theme="daisyui-halloween"] {
+  --bg-main: #212121; --bg-secondary: #171717; --bg-card: #2B2B2B;
+  --text-primary: #F8F8F2; --text-secondary: #A3A3A3;
+  --accent-primary: #F28C18; --accent-secondary: #6D3A9C; --border-color: #3D3D3D;
+}
+[data-theme="garden"],
+[data-theme="daisyui-garden"] {
+  --bg-main: #E9E7E7; --bg-secondary: #DCD9D9; --bg-card: #F5F4F4;
+  --text-primary: #100F0F; --text-secondary: #4D4949;
+  --accent-primary: #5C7F67; --accent-secondary: #ECF4E7; --border-color: #CFCACA;
+}
+[data-theme="forest"],
+[data-theme="daisyui-forest"] {
+  --bg-main: #171212; --bg-secondary: #110D0D; --bg-card: #211A1A;
+  --text-primary: #E8E3E3; --text-secondary: #9E9393;
+  --accent-primary: #1EB854; --accent-secondary: #1DB88E; --border-color: #2E2424;
+}
+[data-theme="aqua"],
+[data-theme="daisyui-aqua"] {
+  --bg-main: #345DA7; --bg-secondary: #2B4E8C; --bg-card: #3E6EC2;
+  --text-primary: #FFFFFF; --text-secondary: #D1E0FF;
+  --accent-primary: #09ECF3; --accent-secondary: #966FB3; --border-color: #4D7FD6;
+}
+[data-theme="lofi"],
+[data-theme="daisyui-lofi"] {
+  --bg-main: #FFFFFF; --bg-secondary: #F5F5F5; --bg-card: #FFFFFF;
+  --text-primary: #0D0D0D; --text-secondary: #595959;
+  --accent-primary: #0D0D0D; --accent-secondary: #1A1919; --border-color: #E6E6E6;
+}
+[data-theme="pastel"],
+[data-theme="daisyui-pastel"] {
+  --bg-main: #FFFFFF; --bg-secondary: #F9FAFB; --bg-card: #FFFFFF;
+  --text-primary: #374151; --text-secondary: #6B7280;
+  --accent-primary: #D1C1D7; --accent-secondary: #F6CBD1; --border-color: #F3F4F6;
+}
+[data-theme="fantasy"],
+[data-theme="daisyui-fantasy"] {
+  --bg-main: #FFFFFF; --bg-secondary: #F3F4F6; --bg-card: #FFFFFF;
+  --text-primary: #1F2937; --text-secondary: #6B7280;
+  --accent-primary: #6E0B75; --accent-secondary: #007EBD; --border-color: #E5E7EB;
+}
+[data-theme="wireframe"],
+[data-theme="daisyui-wireframe"] {
+  --bg-main: #FFFFFF; --bg-secondary: #F5F5F5; --bg-card: #FFFFFF;
+  --text-primary: #000000; --text-secondary: #525252;
+  --accent-primary: #B8B8B8; --accent-secondary: #B8B8B8; --border-color: #000000;
+}
+[data-theme="black"],
+[data-theme="daisyui-black"] {
+  --bg-main: #000000; --bg-secondary: #0D0D0D; --bg-card: #141414;
+  --text-primary: #FFFFFF; --text-secondary: #A3A3A3;
+  --accent-primary: #373737; --accent-secondary: #373737; --border-color: #262626;
+}
+[data-theme="luxury"],
+[data-theme="daisyui-luxury"] {
+  --bg-main: #09090B; --bg-secondary: #121216; --bg-card: #171618;
+  --text-primary: #DCA54C; --text-secondary: #A88751;
+  --accent-primary: #FFFFFF; --accent-secondary: #152747; --border-color: #2E2820;
+}
+[data-theme="dracula"],
+[data-theme="daisyui-dracula"] {
+  --bg-main: #282A36; --bg-secondary: #21222C; --bg-card: #343746;
+  --text-primary: #F8F8F2; --text-secondary: #BD93F9;
+  --accent-primary: #FF79C6; --accent-secondary: #BD93F9; --border-color: #44475A;
+}
+[data-theme="cmyk"],
+[data-theme="daisyui-cmyk"] {
+  --bg-main: #FFFFFF; --bg-secondary: #F5F5F5; --bg-card: #FFFFFF;
+  --text-primary: #1A1A1A; --text-secondary: #595959;
+  --accent-primary: #45AEEE; --accent-secondary: #E8488A; --border-color: #E0E0E0;
+}
+[data-theme="autumn"],
+[data-theme="daisyui-autumn"] {
+  --bg-main: #F1F1F1; --bg-secondary: #E5E5E5; --bg-card: #FFFFFF;
+  --text-primary: #261B14; --text-secondary: #634B3D;
+  --accent-primary: #8C0327; --accent-secondary: #D85251; --border-color: #D4D4D4;
+}
+[data-theme="business"],
+[data-theme="daisyui-business"] {
+  --bg-main: #202020; --bg-secondary: #181818; --bg-card: #2A2A2A;
+  --text-primary: #E5E7EB; --text-secondary: #9CA3AF;
+  --accent-primary: #1C4E80; --accent-secondary: #7C909A; --border-color: #3A3A3A;
+}
+[data-theme="acid"],
+[data-theme="daisyui-acid"] {
+  --bg-main: #FAFAFA; --bg-secondary: #F0F0F0; --bg-card: #FFFFFF;
+  --text-primary: #141414; --text-secondary: #525252;
+  --accent-primary: #FF00F4; --accent-secondary: #FF7400; --border-color: #E5E5E5;
+}
+[data-theme="lemonade"],
+[data-theme="daisyui-lemonade"] {
+  --bg-main: #FFFFFF; --bg-secondary: #F8FAFC; --bg-card: #FFFFFF;
+  --text-primary: #1E293B; --text-secondary: #64748B;
+  --accent-primary: #519903; --accent-secondary: #E9E92E; --border-color: #E2E8F0;
+}
+[data-theme="night"],
+[data-theme="daisyui-night"] {
+  --bg-main: #0F172A; --bg-secondary: #0B1120; --bg-card: #1E293B;
+  --text-primary: #F8FAFC; --text-secondary: #94A3B8;
+  --accent-primary: #38BDF8; --accent-secondary: #818CF8; --border-color: #334155;
+}
+[data-theme="coffee"],
+[data-theme="daisyui-coffee"] {
+  --bg-main: #20161F; --bg-secondary: #171016; --bg-card: #2B1E2A;
+  --text-primary: #C59F60; --text-secondary: #9C7D4C;
+  --accent-primary: #DB924B; --accent-secondary: #263E3F; --border-color: #3B2939;
+}
+[data-theme="winter"],
+[data-theme="daisyui-winter"] {
+  --bg-main: #FFFFFF; --bg-secondary: #F1F5F9; --bg-card: #FFFFFF;
+  --text-primary: #0F172A; --text-secondary: #475569;
+  --accent-primary: #047AFF; --accent-secondary: #463AA2; --border-color: #E2E8F0;
+}
+[data-theme="dim"],
+[data-theme="daisyui-dim"] {
+  --bg-main: #2A303C; --bg-secondary: #242933; --bg-card: #323947;
+  --text-primary: #A6ADBB; --text-secondary: #7C8494;
+  --accent-primary: #9FE88D; --accent-secondary: #FF7D5C; --border-color: #3E4656;
+}
+[data-theme="nord"],
+[data-theme="daisyui-nord"] {
+  --bg-main: #ECEFF4; --bg-secondary: #E5E9F0; --bg-card: #FFFFFF;
+  --text-primary: #2E3440; --text-secondary: #4C566A;
+  --accent-primary: #5E81AC; --accent-secondary: #81A1C1; --border-color: #D8DEE9;
+}
+[data-theme="sunset"],
+[data-theme="daisyui-sunset"] {
+  --bg-main: #121C22; --bg-secondary: #0D1418; --bg-card: #19262E;
+  --text-primary: #B3C5EF; --text-secondary: #7A8BA8;
+  --accent-primary: #FF865B; --accent-secondary: #FD6F9C; --border-color: #243642;
+}
+[data-theme="aswan-clay"],
+[data-theme="default"] {
+  --bg-main: #FAF6F0; --bg-secondary: #F2EBE1; --bg-card: #FFFFFF;
+  --text-primary: #2B2118; --text-secondary: #6F5E4E;
+  --accent-primary: #B55233; --accent-secondary: #D98A4E; --border-color: #E5D9C8;
+}
+[data-theme="nubian-soul"],
+[data-theme="nubia"] {
+  --bg-main: #F3F6FA; --bg-secondary: #E6EEF8; --bg-card: #FFFFFF;
+  --text-primary: #102542; --text-secondary: #486581;
+  --accent-primary: #1D4ED8; --accent-secondary: #F59E0B; --border-color: #D0DDF0;
+}
+[data-theme="siwa-salt"],
+[data-theme="siwa"] {
+  --bg-main: #F4F6F1; --bg-secondary: #E7ECE1; --bg-card: #FFFFFF;
+  --text-primary: #1F2E1D; --text-secondary: #536650;
+  --accent-primary: #4A7C59; --accent-secondary: #A3B18A; --border-color: #D4DFCE;
+}
+
+/* Rouh Additional Egyptian & Global Luxury Themes */
+[data-theme="fatimid-dark"] {
+  --bg-main: #0F0E0D;
+  --bg-secondary: #181614;
+  --bg-card: #1F1C19;
+  --text-primary: #F5EFE6;
+  --text-secondary: #A69B8D;
+  --accent-primary: #C89D54;
+  --accent-secondary: #8C6239;
+  --border-color: #332D26;
+}
+
+[data-theme="pharaonic"] {
+  --bg-main: #F8F4E6;
+  --bg-secondary: #EFE8D1;
+  --bg-card: #FCF9F2;
+  --text-primary: #1C1915;
+  --text-secondary: #5E5546;
+  --accent-primary: #9E7B2F;
+  --accent-secondary: #1E4D5C;
+  --border-color: #DFD5B8;
+}
+
+[data-theme="alexandria"] {
+  --bg-main: #F5F9FA;
+  --bg-secondary: #E6F0F2;
+  --bg-card: #FFFFFF;
+  --text-primary: #16324F;
+  --text-secondary: #4F6D8A;
+  --accent-primary: #1D7874;
+  --accent-secondary: #EE6C4D;
+  --border-color: #CFE0E5;
+}
+
+[data-theme="sinai"] {
+  --bg-main: #FBF7F4;
+  --bg-secondary: #F3E8E0;
+  --bg-card: #FFFFFF;
+  --text-primary: #331E18;
+  --text-secondary: #755348;
+  --accent-primary: #008080;
+  --accent-secondary: #C85A32;
+  --border-color: #E6D3C7;
+}
+
+[data-theme="gallery-white"] {
+  --bg-main: #FFFFFF;
+  --bg-secondary: #F7F7F7;
+  --bg-card: #FFFFFF;
+  --text-primary: #0A0A0A;
+  --text-secondary: #555555;
+  --accent-primary: #000000;
+  --accent-secondary: #737373;
+  --border-color: #E5E5E5;
+}
+
+[data-theme="obsidian-studio"] {
+  --bg-main: #111113;
+  --bg-secondary: #18181B;
+  --bg-card: #202024;
+  --text-primary: #FAFAFA;
+  --text-secondary: #A1A1AA;
+  --accent-primary: #E4E4E7;
+  --accent-secondary: #3F3F46;
+  --border-color: #27272A;
+}
+
+[data-theme="rouh-emerald"] {
+  --bg-main: #0B1915;
+  --bg-secondary: #11241E;
+  --bg-card: #162E27;
+  --text-primary: #ECFDF5;
+  --text-secondary: #9CA3AF;
+  --accent-primary: #10B981;
+  --accent-secondary: #D4AF37;
+  --border-color: #1F4036;
+}
+
+[data-theme="wabi-sabi"] {
+  --bg-main: #EFECE6;
+  --bg-secondary: #E3DFD7;
+  --bg-card: #F7F5F0;
+  --text-primary: #2D2C2A;
+  --text-secondary: #68655E;
+  --accent-primary: #5C584F;
+  --accent-secondary: #8C7A6B;
+  --border-color: #D6D1C7;
+}
+
+[data-theme="warm-silk"] {
+  --bg-main: #FDF8F6;
+  --bg-secondary: #F7ECE8;
+  --bg-card: #FFFFFF;
+  --text-primary: #3B2322;
+  --text-secondary: #7D5A58;
+  --accent-primary: #9E4747;
+  --accent-secondary: #D4A373;
+  --border-color: #ECDAD5;
+}
+
+[data-theme="industrial"] {
+  --bg-main: #1C1D1F;
+  --bg-secondary: #25272A;
+  --bg-card: #2E3034;
+  --text-primary: #F3F4F6;
+  --text-secondary: #9CA3AF;
+  --accent-primary: #EA580C;
+  --accent-secondary: #FBBF24;
+  --border-color: #3B3E44;
+}
+
+/* =========================================================
+   Bilingual Typography System Themes
+   ========================================================= */
+[data-typography="heritage"] {
+  --font-ar-heading: 'Amiri', serif;
+  --font-ar-body: 'IBM Plex Sans Arabic', sans-serif;
+  --font-en-heading: 'Cormorant Garamond', serif;
+  --font-en-body: 'IBM Plex Sans', sans-serif;
+}
+
+[data-typography="luxury"] {
+  --font-ar-heading: 'Amiri', serif;
+  --font-ar-body: 'Alexandria', sans-serif;
+  --font-en-heading: 'Playfair Display', serif;
+  --font-en-body: 'Plus Jakarta Sans', sans-serif;
+}
+
+[data-typography="modern"] {
+  --font-ar-heading: 'Readex Pro', sans-serif;
+  --font-ar-body: 'IBM Plex Sans Arabic', sans-serif;
+  --font-en-heading: 'Plus Jakarta Sans', sans-serif;
+  --font-en-body: 'DM Sans', sans-serif;
+}
+
+[data-typography="handmade"] {
+  --font-ar-heading: 'Aref Ruqaa', serif;
+  --font-ar-body: 'Cairo', sans-serif;
+  --font-en-heading: 'Caveat', cursive;
+  --font-en-body: 'DM Sans', sans-serif;
+}
+
+[data-typography="artistic"] {
+  --font-ar-heading: 'Lemonada', cursive;
+  --font-ar-body: 'Alexandria', sans-serif;
+  --font-en-heading: 'Syne', sans-serif;
+  --font-en-body: 'IBM Plex Sans', sans-serif;
+}
+
+[data-typography="editorial"] {
+  --font-ar-heading: 'Cairo', sans-serif;
+  --font-ar-body: 'Tajawal', sans-serif;
+  --font-en-heading: 'Playfair Display', serif;
+  --font-en-body: 'DM Sans', sans-serif;
+}
+
+[data-typography="minimal-tech"] {
+  --font-ar-heading: 'Alexandria', sans-serif;
+  --font-ar-body: 'IBM Plex Sans Arabic', sans-serif;
+  --font-en-heading: 'Outfit', sans-serif;
+  --font-en-body: 'Plus Jakarta Sans', sans-serif;
+}
+
+[data-typography="gallery-classic"] {
+  --font-ar-heading: 'Changa', sans-serif;
+  --font-ar-body: 'Readex Pro', sans-serif;
+  --font-en-heading: 'Cormorant Garamond', serif;
+  --font-en-body: 'Plus Jakarta Sans', sans-serif;
+}
+
+/* =========================================================
+   4 Advanced Store Gallery Layouts
+   ========================================================= */
+[data-layout="grid"] .rouh-gallery-container {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: var(--grid-gap, 24px);
+}
+
+[data-layout="masonry"] .rouh-gallery-container {
+  column-count: 1;
+  column-gap: var(--grid-gap, 24px);
+}
+@media (min-width: 768px) {
+  [data-layout="masonry"] .rouh-gallery-container {
+    column-count: 3;
+  }
+}
+[data-layout="masonry"] .rouh-gallery-card {
+  break-inside: avoid;
+  margin-bottom: var(--grid-gap, 24px);
+}
+
+[data-layout="editorial"] .rouh-gallery-container {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--grid-gap, 24px) * 1.25);
+}
+
+[data-layout="bento"] .rouh-gallery-container {
+  display: grid;
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+  gap: var(--grid-gap, 24px);
+}
+@media (min-width: 768px) {
+  [data-layout="bento"] .rouh-gallery-container {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-auto-rows: 260px;
+  }
+  [data-layout="bento"] .rouh-gallery-card:first-child {
+    grid-column: span 2;
+    grid-row: span 2;
+  }
+  [data-layout="bento"] .rouh-gallery-card:nth-child(2),
+  [data-layout="bento"] .rouh-gallery-card:nth-child(3) {
+    grid-column: span 2;
+  }
+}
+
+@layer base {
+  html {
+    font-family: 'IBM Plex Sans Arabic', 'IBM Plex Sans', system-ui, sans-serif;
+    scroll-behavior: smooth;
+  }
+
+  html[lang="en"] {
+    font-family: 'IBM Plex Sans', 'Plus Jakarta Sans', system-ui, sans-serif;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.tiraz-canvas[dir="rtl"] {
+  font-family: var(--canvas-ar-body, var(--font-ar-body));
+}
+.tiraz-canvas[dir="rtl"] .tiraz-heading {
+  font-family: var(--canvas-ar-heading, var(--font-ar-heading));
+}
+.tiraz-canvas[dir="ltr"] {
+  font-family: var(--canvas-en-body, var(--font-en-body));
+}
+.tiraz-canvas[dir="ltr"] .tiraz-heading {
+  font-family: var(--canvas-en-heading, var(--font-en-heading));
+}
+
+/* Scoped CSS Isolation for Floating Customizer Drawer */
+.rouh-studio-drawer,
+.rouh-studio-trigger {
+  font-family: 'IBM Plex Sans Arabic', 'IBM Plex Sans', system-ui, -apple-system, sans-serif !important;
+  letter-spacing: normal;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+.rouh-studio-drawer * {
+  box-sizing: border-box;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.studio-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.studio-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.studio-scroll::-webkit-scrollbar-thumb {
+  background: rgba(120, 113, 108, 0.25);
+  border-radius: 3px;
+}
+.studio-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(120, 113, 108, 0.45);
+}

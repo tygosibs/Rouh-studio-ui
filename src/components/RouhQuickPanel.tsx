@@ -15,12 +15,14 @@ import {
   Palette,
   PanelLeft,
   Plus,
+  QrCode,
   RotateCcw,
   Search,
-  ShieldCheck,
   SlidersHorizontal,
+  Sparkles,
   Trash2,
   Type,
+  Undo2,
   Upload,
   User,
   Waves,
@@ -46,6 +48,7 @@ import {
   switchConfigLanguage,
 } from '../data/themes';
 import {
+  Hero3DMode,
   MotionRevealStyle,
   OfferDisplayMode,
   PageConfig,
@@ -64,6 +67,11 @@ interface RouhQuickPanelProps {
   onChange: (updater: (prev: PageConfig) => PageConfig) => void;
   onResetTheme: () => void;
   onOpenExport: () => void;
+  publishedAt?: string | null;
+  hasUnpublishedChanges?: boolean;
+  onPublishLive?: () => Promise<void> | void;
+  onRevertToPublished?: () => void;
+  isPublishing?: boolean;
 }
 
 const CORE_FIVE_PERSONAS: TypographyPersona[] = [
@@ -153,6 +161,11 @@ export const RouhQuickPanel: React.FC<RouhQuickPanelProps> = ({
   onChange,
   onResetTheme,
   onOpenExport,
+  publishedAt,
+  hasUnpublishedChanges = false,
+  onPublishLive,
+  onRevertToPublished,
+  isPublishing = false,
 }) => {
   const [open, setOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<DrawerTab>('layouts');
@@ -841,61 +854,94 @@ export const RouhQuickPanel: React.FC<RouhQuickPanelProps> = ({
             </div>
           )}
 
-          {/* TAB 4: MOTION & 3D ENGINE */}
+          {/* TAB 4: MOTION & UNIVERSAL 3D ENGINE */}
           {activeTab === 'motion' && (
             <div className="space-y-4">
-              {/* Static vs Kinetic Guard Banner */}
-              <div
-                className={`rounded-xl border p-3 ${
-                  isKineticTheme
-                    ? 'border-amber-300/80 bg-amber-50/90 text-amber-950 dark:border-amber-800/70 dark:bg-amber-950/40 dark:text-amber-200'
-                    : 'border-emerald-300/80 bg-emerald-50/80 text-emerald-950 dark:border-emerald-800/60 dark:bg-emerald-950/30 dark:text-emerald-200'
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5 font-bold">
-                    {isKineticTheme ? (
-                      <ShieldCheck className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
-                    ) : (
-                      <Anchor className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                    )}
+              {/* Universal Motion & 3D Freedom Card */}
+              <div className="space-y-2.5 rounded-xl border border-stone-200 bg-stone-50 p-3 dark:border-stone-800 dark:bg-stone-900">
+                <div className="flex items-center justify-between gap-2 font-bold text-stone-900 dark:text-stone-100">
+                  <div className="flex items-center gap-1.5">
+                    <Zap className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
                     <span className="text-[11px]">
-                      {isKineticTheme
-                        ? isAr
-                          ? 'سمة متحركة · حماية تلقائية من الحركة الزائدة'
-                          : 'Kinetic Theme · Over-Motion Guard Active'
-                        : isAr
-                        ? 'سمة ثابتة · الحركات متاحة بحرية كاملة'
-                        : 'Static Theme · Full Motion Controls Unlocked'}
+                      {isAr ? 'حركة 3D وتثبيت بحرية على كل السمات' : 'Full 3D & Static Freedom'}
                     </span>
                   </div>
+                  <span className="font-mono text-[10px] text-stone-500">
+                    {isKineticTheme ? (isAr ? 'أصل متحرك' : 'Native 3D') : (isAr ? 'أصل ثابت' : 'Native Static')}
+                  </span>
                 </div>
-                <p className="mt-1 text-[10px] leading-relaxed opacity-90">
-                  {isKineticTheme
-                    ? isAr
-                      ? 'هذه السمة تحتوي بالفعل على تأثيرات تفاعلية أصلية، لذا يمنع النظام تكديس 3D مزدوج عليها حفاظاً على النعومة والوضوح.'
-                      : 'This theme already includes native kinetic physics, so heavy 3D stacking is automatically guarded.'
-                    : isAr
-                    ? 'هذه السمة هادئة وثابتة بطبيعتها؛ يمكنك تفعيل حركات التمرير، ميلان 3D، اللمعان، والشريط المتحرك بحرية.'
-                    : 'This theme has a calm static foundation; add scroll reveals, 3D tilt, shine, or marquee freely.'}
+                <p className="text-[10px] leading-relaxed text-stone-600 dark:text-stone-400">
+                  {isAr
+                    ? 'حوّل أي واجهة ثابتة لمتحركة ثلاثية الأبعاد، أو ثبّت أي واجهة متحركة بضغطة واحدة.'
+                    : 'Switch any theme freely between interactive 3D motion and crisp static layout.'}
                 </p>
-                {isKineticTheme && (
+
+                <div className="grid grid-cols-2 gap-1.5">
                   <button
                     type="button"
                     onClick={() =>
                       onChange((prev) => ({
                         ...prev,
+                        hero3DMode: '3d',
+                        motionStyle: 'flip-3d',
+                        tilt3D: true,
+                        shineEffect: true,
+                        smoothScroll: true,
+                      }))
+                    }
+                    className={`inline-flex cursor-pointer items-center justify-center gap-1 rounded-lg border px-2 py-1.5 text-[10px] font-bold ${
+                      config.hero3DMode === '3d' && config.tilt3D
+                        ? 'border-stone-900 bg-stone-900 text-white dark:border-stone-100 dark:bg-stone-100 dark:text-stone-950'
+                        : 'border-stone-200 bg-white text-stone-800 hover:bg-stone-100 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-200'
+                    }`}
+                  >
+                    <Zap className="h-3 w-3" />
+                    <span>{isAr ? 'تفعيل 3D كامل' : 'All 3D On'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onChange((prev) => ({
+                        ...prev,
+                        hero3DMode: 'static',
                         motionStyle: 'none',
                         tilt3D: false,
                         shineEffect: false,
                       }))
                     }
-                    className="mt-2 inline-flex cursor-pointer items-center gap-1 rounded-lg bg-amber-900/10 px-2.5 py-1 text-[10px] font-bold hover:bg-amber-900/20 dark:bg-amber-300/15"
+                    className={`inline-flex cursor-pointer items-center justify-center gap-1 rounded-lg border px-2 py-1.5 text-[10px] font-bold ${
+                      config.hero3DMode === 'static' && config.motionStyle === 'none' && !config.tilt3D
+                        ? 'border-stone-900 bg-stone-900 text-white dark:border-stone-100 dark:bg-stone-100 dark:text-stone-950'
+                        : 'border-stone-200 bg-white text-stone-800 hover:bg-stone-100 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-200'
+                    }`}
                   >
                     <Anchor className="h-3 w-3" />
-                    <span>{isAr ? 'تهدئة وتثبيت كل الحركات الإضافية' : 'Calm Extra Animations'}</span>
+                    <span>{isAr ? 'تثبيت كامل' : 'Freeze Static'}</span>
                   </button>
-                )}
+                </div>
+
+                <div className="grid grid-cols-3 gap-1 pt-1">
+                  {(
+                    [
+                      { id: 'auto', label: isAr ? 'تلقائي' : 'Auto' },
+                      { id: '3d', label: isAr ? '3D للكل' : 'Force 3D' },
+                      { id: 'static', label: isAr ? 'ثابت' : 'Static' },
+                    ] as { id: Hero3DMode; label: string }[]
+                  ).map((m) => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => onChange((prev) => ({ ...prev, hero3DMode: m.id }))}
+                      className={`cursor-pointer rounded-md border py-1 text-[10px] font-semibold ${
+                        (config.hero3DMode || 'auto') === m.id
+                          ? 'border-stone-900 bg-stone-900 text-white dark:border-stone-100 dark:bg-stone-100 dark:text-stone-950'
+                          : 'border-stone-200 bg-white text-stone-600 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-300'
+                      }`}
+                    >
+                      {m.label}
+                    </button>
+                  ))}
+                </div>
               </div>
 
               {/* Scroll Reveal Style Selector */}
@@ -938,8 +984,8 @@ export const RouhQuickPanel: React.FC<RouhQuickPanelProps> = ({
                         id: 'flip-3d',
                         titleAr: 'انقلاب ثلاثي الأبعاد (3D Flip)',
                         titleEn: '3D Perspective Flip',
-                        descAr: 'دخول بعمق 3D منظور للسمات الثابتة.',
-                        descEn: 'Perspective 3D tilt entrance (static themes).',
+                        descAr: 'دخول بعمق 3D منظور لجميع السمات.',
+                        descEn: 'Perspective 3D tilt entrance on any theme.',
                       },
                     ] as {
                       id: MotionRevealStyle;
@@ -950,21 +996,17 @@ export const RouhQuickPanel: React.FC<RouhQuickPanelProps> = ({
                     }[]
                   ).map((opt) => {
                     const active = (config.motionStyle || 'none') === opt.id;
-                    const guarded = isKineticTheme && opt.id === 'flip-3d';
                     return (
                       <button
                         key={opt.id}
                         type="button"
-                        disabled={guarded}
                         onClick={() =>
                           onChange((prev) => ({ ...prev, motionStyle: opt.id }))
                         }
-                        className={`flex w-full items-center justify-between gap-2 rounded-xl border p-2.5 text-start transition-all ${
-                          guarded
-                            ? 'cursor-not-allowed border-stone-200 bg-stone-100/70 text-stone-400 opacity-65 dark:border-stone-800 dark:bg-stone-900/40'
-                            : active
-                            ? 'cursor-pointer border-stone-900 bg-stone-900 text-white shadow-sm dark:border-stone-100 dark:bg-stone-100 dark:text-stone-950'
-                            : 'cursor-pointer border-stone-200 bg-white text-stone-800 hover:border-stone-400 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-200'
+                        className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl border p-2.5 text-start transition-all ${
+                          active
+                            ? 'border-stone-900 bg-stone-900 text-white shadow-sm dark:border-stone-100 dark:bg-stone-100 dark:text-stone-950'
+                            : 'border-stone-200 bg-white text-stone-800 hover:border-stone-400 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-200'
                         }`}
                       >
                         <div className="min-w-0">
@@ -976,13 +1018,7 @@ export const RouhQuickPanel: React.FC<RouhQuickPanelProps> = ({
                               active ? 'opacity-80' : 'text-stone-500 dark:text-stone-400'
                             }`}
                           >
-                            {guarded
-                              ? isAr
-                                ? 'محمي لأن السمة متحركة 3D بالفعل'
-                                : 'Guarded on kinetic 3D themes'
-                              : isAr
-                              ? opt.descAr
-                              : opt.descEn}
+                            {isAr ? opt.descAr : opt.descEn}
                           </p>
                         </div>
                         {active && <Check className="h-3.5 w-3.5 shrink-0" />}
@@ -998,36 +1034,29 @@ export const RouhQuickPanel: React.FC<RouhQuickPanelProps> = ({
                   {isAr ? 'تفاعلات البطاقات والتمرير' : 'Card & Scroll Micro-Interactions'}
                 </h3>
 
-                {/* 3D Tilt Switch (Guarded on kinetic themes) */}
+                {/* 3D Tilt Switch */}
                 <div className="flex items-center justify-between gap-2 rounded-xl border border-stone-200 bg-stone-50/70 p-3 dark:border-stone-800 dark:bg-stone-900/60">
                   <div className="min-w-0">
                     <div className="text-[11px] font-bold text-stone-900 dark:text-stone-100">
                       {isAr ? 'ميلان 3D مع حركة الماوس' : '3D Card Mouse Tilt'}
                     </div>
                     <p className="mt-0.5 text-[10px] text-stone-500 dark:text-stone-400">
-                      {isKineticTheme
-                        ? isAr
-                          ? 'مقنن تلقائياً (السمة متحركة ولا نحركها زيادة)'
-                          : 'Guarded automatically on kinetic themes'
-                        : isAr
-                        ? 'إمالة البطاقات بتتبع ناعم لمؤشر الماوس.'
-                        : 'Subtle perspective tilt following the cursor.'}
+                      {isAr
+                        ? 'إمالة البطاقات بتتبع ناعم لمؤشر الماوس على أي سمة.'
+                        : 'Subtle perspective tilt following the cursor on any theme.'}
                     </p>
                   </div>
                   <button
                     type="button"
                     role="switch"
-                    disabled={isKineticTheme}
                     aria-checked={Boolean(config.tilt3D)}
                     onClick={() =>
                       onChange((prev) => ({ ...prev, tilt3D: !prev.tilt3D }))
                     }
-                    className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${
-                      isKineticTheme
-                        ? 'cursor-not-allowed bg-stone-200 opacity-60 dark:bg-stone-800'
-                        : config.tilt3D
-                        ? 'cursor-pointer bg-stone-900 dark:bg-stone-100'
-                        : 'cursor-pointer bg-stone-300 dark:bg-stone-700'
+                    className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors ${
+                      config.tilt3D
+                        ? 'bg-stone-900 dark:bg-stone-100'
+                        : 'bg-stone-300 dark:bg-stone-700'
                     }`}
                   >
                     <span
@@ -1794,6 +1823,137 @@ export const RouhQuickPanel: React.FC<RouhQuickPanelProps> = ({
                   </div>
                 ))}
               </div>
+
+              {/* Commission Request & QR Studio Card Quick Switches */}
+              <div className="space-y-2.5 rounded-xl border border-stone-200 bg-stone-50/70 p-3.5 dark:border-stone-800 dark:bg-stone-900/60">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 text-xs font-bold text-stone-900 dark:text-stone-100">
+                    <Sparkles className="h-3.5 w-3.5" />
+                    <span>{isAr ? 'قسم طلب تفصيل / عمل خاص' : 'Custom Commission Builder'}</span>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={Boolean(config.visibility.commissionSection)}
+                    onClick={() =>
+                      onChange((prev) => ({
+                        ...prev,
+                        visibility: {
+                          ...prev.visibility,
+                          commissionSection: !prev.visibility.commissionSection,
+                        },
+                      }))
+                    }
+                    className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors ${
+                      config.visibility.commissionSection
+                        ? 'bg-stone-900 dark:bg-stone-100'
+                        : 'bg-stone-300 dark:bg-stone-700'
+                    }`}
+                  >
+                    <span
+                      className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform dark:bg-stone-950 ${
+                        config.visibility.commissionSection
+                          ? uiLang === 'ar'
+                            ? '-translate-x-6'
+                            : 'translate-x-6'
+                          : uiLang === 'ar'
+                          ? '-translate-x-1'
+                          : 'translate-x-1'
+                      }`}
+                    />
+                  </button>
+                </div>
+
+                {config.visibility.commissionSection && config.commission && (
+                  <input
+                    type="text"
+                    value={config.commission.sectionTitle}
+                    onChange={(e) =>
+                      onChange((prev) => ({
+                        ...prev,
+                        commission: {
+                          ...(prev.commission || {
+                            sectionTitle: '',
+                            sectionSubtitle: '',
+                            materials: [],
+                            dimensions: [],
+                            budgetRanges: [],
+                            deliveryNote: '',
+                            submitLabel: '',
+                          }),
+                          sectionTitle: e.target.value,
+                        },
+                      }))
+                    }
+                    placeholder={isAr ? 'عنوان قسم الطلب الخاص' : 'Commission section title'}
+                    className="w-full rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-stone-900 outline-none dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100"
+                  />
+                )}
+
+                <div className="flex items-center justify-between gap-2 border-t border-stone-200 pt-2.5 dark:border-stone-800">
+                  <div className="flex items-center gap-1.5 text-xs font-bold text-stone-900 dark:text-stone-100">
+                    <QrCode className="h-3.5 w-3.5" />
+                    <span>{isAr ? 'بطاقة QR للطباعة والتغليف' : 'Print-to-Digital QR Card'}</span>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={Boolean(config.visibility.qrSection)}
+                    onClick={() =>
+                      onChange((prev) => ({
+                        ...prev,
+                        visibility: {
+                          ...prev.visibility,
+                          qrSection: !prev.visibility.qrSection,
+                        },
+                      }))
+                    }
+                    className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors ${
+                      config.visibility.qrSection
+                        ? 'bg-stone-900 dark:bg-stone-100'
+                        : 'bg-stone-300 dark:bg-stone-700'
+                    }`}
+                  >
+                    <span
+                      className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform dark:bg-stone-950 ${
+                        config.visibility.qrSection
+                          ? uiLang === 'ar'
+                            ? '-translate-x-6'
+                            : 'translate-x-6'
+                          : uiLang === 'ar'
+                          ? '-translate-x-1'
+                          : 'translate-x-1'
+                      }`}
+                    />
+                  </button>
+                </div>
+
+                {config.visibility.qrSection && config.qrCard && (
+                  <input
+                    type="text"
+                    dir="ltr"
+                    value={config.qrCard.targetUrl}
+                    onChange={(e) =>
+                      onChange((prev) => ({
+                        ...prev,
+                        qrCard: {
+                          ...(prev.qrCard || {
+                            sectionTitle: '',
+                            cardHeadline: '',
+                            cardSubtitle: '',
+                            targetUrl: '',
+                            careNote: '',
+                            printTagLabel: '',
+                          }),
+                          targetUrl: e.target.value,
+                        },
+                      }))
+                    }
+                    placeholder="https://your-store.com"
+                    className="w-full rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 font-mono text-[10px] text-stone-900 outline-none dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100"
+                  />
+                )}
+              </div>
             </div>
           )}
         </div>
@@ -1807,24 +1967,72 @@ export const RouhQuickPanel: React.FC<RouhQuickPanelProps> = ({
         )}
 
         {/* Sticky Footer */}
-        <div className="flex items-center gap-2 border-t border-stone-200 bg-stone-50/90 p-3 dark:border-stone-800 dark:bg-stone-900/90">
-          <button
-            type="button"
-            onClick={handleReset}
-            className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-xs font-semibold text-stone-700 transition-colors hover:bg-stone-100 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-200 dark:hover:bg-stone-800"
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-            <span>{isAr ? 'إعادة الضبط' : 'Reset'}</span>
-          </button>
+        <div className="space-y-2 border-t border-stone-200 bg-stone-50/95 p-3 dark:border-stone-800 dark:bg-stone-900/95">
+          {onPublishLive && (
+            <div className="flex items-center gap-2">
+              {publishedAt && hasUnpublishedChanges && onRevertToPublished && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onRevertToPublished();
+                    triggerToast(isAr ? 'تم التراجع إلى آخر نسخة منشورة' : 'Reverted to published version');
+                  }}
+                  className="inline-flex cursor-pointer items-center justify-center gap-1 rounded-xl border border-stone-300 bg-white px-2.5 py-2 text-[11px] font-semibold text-stone-700 hover:bg-stone-100 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-200"
+                >
+                  <Undo2 className="h-3.5 w-3.5" />
+                  <span>{isAr ? 'تراجع للمنشور' : 'Revert'}</span>
+                </button>
+              )}
+              <button
+                type="button"
+                disabled={isPublishing}
+                onClick={async () => {
+                  await onPublishLive();
+                  triggerToast(isAr ? 'تم نشر المتجر للجمهور بنجاح!' : 'Published live to storefront!');
+                }}
+                className={`inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold transition-colors disabled:opacity-60 ${
+                  hasUnpublishedChanges
+                    ? 'bg-emerald-700 text-white hover:bg-emerald-800 dark:bg-emerald-600 dark:hover:bg-emerald-500'
+                    : 'bg-stone-200 text-stone-800 hover:bg-stone-300 dark:bg-stone-800 dark:text-stone-200'
+                }`}
+              >
+                <Globe className="h-3.5 w-3.5" />
+                <span>
+                  {isPublishing
+                    ? isAr
+                      ? 'جارٍ النشر...'
+                      : 'Publishing...'
+                    : hasUnpublishedChanges
+                    ? isAr
+                      ? 'نشر التعديلات للجمهور'
+                      : 'Publish Draft Live'
+                    : isAr
+                    ? 'منشور ومُحدّث'
+                    : 'Live & Synced'}
+                </span>
+              </button>
+            </div>
+          )}
 
-          <button
-            type="button"
-            onClick={() => setJsonModalOpen(true)}
-            className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-stone-900 px-3.5 py-2.5 text-xs font-bold text-white shadow-sm transition-colors hover:bg-stone-800 dark:bg-stone-100 dark:text-stone-950 dark:hover:bg-stone-200"
-          >
-            <Code2 className="h-3.5 w-3.5" />
-            <span>{isAr ? 'توليد وحفظ الإعدادات (JSON)' : 'Generate & Save JSON'}</span>
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleReset}
+              className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs font-semibold text-stone-700 transition-colors hover:bg-stone-100 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-200 dark:hover:bg-stone-800"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              <span>{isAr ? 'إعادة الضبط' : 'Reset'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setJsonModalOpen(true)}
+              className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-stone-900 px-3.5 py-2 text-xs font-bold text-white shadow-sm transition-colors hover:bg-stone-800 dark:bg-stone-100 dark:text-stone-950 dark:hover:bg-stone-200"
+            >
+              <Code2 className="h-3.5 w-3.5" />
+              <span>{isAr ? 'توليد وحفظ الإعدادات (JSON)' : 'Generate & Save JSON'}</span>
+            </button>
+          </div>
         </div>
       </aside>
 

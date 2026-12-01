@@ -17,7 +17,9 @@ export const DEFAULT_SECTION_ORDER: PageSectionKey[] = [
   'video',
   'features',
   'gallery',
+  'commission',
   'downloads',
+  'qr',
   'pricing',
   'testimonials',
 ];
@@ -27,9 +29,9 @@ export const FULL_TOPNAV_LINKS_AR: NavLinkItem[] = [
   { id: 'n2', label: 'العروض', href: '#offers' },
   { id: 'n3', label: 'الفيديو', href: '#video' },
   { id: 'n4', label: 'الأعمال', href: '#gallery' },
-  { id: 'n5', label: 'نبذة وروابط', href: '#artist-story' },
+  { id: 'n5', label: 'طلب خاص', href: '#commission' },
   { id: 'n6', label: 'الملفات', href: '#downloads' },
-  { id: 'n7', label: 'الباقات', href: '#pricing' },
+  { id: 'n7', label: 'كارت QR', href: '#qr-card' },
 ];
 
 export const FULL_TOPNAV_LINKS_EN: NavLinkItem[] = [
@@ -37,9 +39,9 @@ export const FULL_TOPNAV_LINKS_EN: NavLinkItem[] = [
   { id: 'n2', label: 'Offers', href: '#offers' },
   { id: 'n3', label: 'Video', href: '#video' },
   { id: 'n4', label: 'Works', href: '#gallery' },
-  { id: 'n5', label: 'Bio & Links', href: '#artist-story' },
+  { id: 'n5', label: 'Commission', href: '#commission' },
   { id: 'n6', label: 'Files', href: '#downloads' },
-  { id: 'n7', label: 'Plans', href: '#pricing' },
+  { id: 'n7', label: 'QR Card', href: '#qr-card' },
 ];
 
 export const FULL_SIDEBAR_ITEMS_AR: SidebarItem[] = [
@@ -48,10 +50,11 @@ export const FULL_SIDEBAR_ITEMS_AR: SidebarItem[] = [
   { id: 's3', label: 'مشغّل الفيديو الذكي', href: '#video', caption: 'شاهد دون مغادرة الصفحة', icon: 'film' },
   { id: 's4', label: 'نبذة الفنان والروابط', href: '#artist-story', caption: 'القصة والروابط الشخصية', icon: 'user' },
   { id: 's5', label: 'معرض الأعمال', href: '#gallery', caption: 'مختارات وإصدارات خاصة', icon: 'grid' },
-  { id: 's6', label: 'الملفات والتحميلات', href: '#downloads', caption: 'كتالوجات ومرفقات مباشرة', icon: 'file' },
-  { id: 's7', label: 'المزايا والتنفيذ', href: '#features', caption: 'مرتكزات الحرفة والجودة', icon: 'layers' },
-  { id: 's8', label: 'الباقات والأسعار', href: '#pricing', caption: 'خطط الانضمام والطلب', icon: 'tag' },
-  { id: 's9', label: 'آراء العملاء', href: '#testimonials', caption: 'تجارب شركاء النجاح', icon: 'star' },
+  { id: 's6', label: 'اطلب قطعة مخصصة', href: '#commission', caption: 'اختر الخامة والمقاس والميزانية', icon: 'sparkles' },
+  { id: 's7', label: 'الملفات والتحميلات', href: '#downloads', caption: 'كتالوجات ومرفقات مباشرة', icon: 'file' },
+  { id: 's8', label: 'كارت QR للطباعة', href: '#qr-card', caption: 'بطاقة التغليف والمعارض', icon: 'qr' },
+  { id: 's9', label: 'المزايا والباقات', href: '#pricing', caption: 'خطط الانضمام والطلب', icon: 'tag' },
+  { id: 's10', label: 'آراء العملاء', href: '#testimonials', caption: 'تجارب شركاء النجاح', icon: 'star' },
 ];
 
 export const FULL_SIDEBAR_ITEMS_EN: SidebarItem[] = [
@@ -60,10 +63,11 @@ export const FULL_SIDEBAR_ITEMS_EN: SidebarItem[] = [
   { id: 's3', label: 'Smart Video', href: '#video', caption: '16:9 & 9:16 Inline Player', icon: 'film' },
   { id: 's4', label: 'Artist Bio & Links', href: '#artist-story', caption: 'Story & Custom Links', icon: 'user' },
   { id: 's5', label: 'Gallery Works', href: '#gallery', caption: 'Selected Editions', icon: 'grid' },
-  { id: 's6', label: 'File Downloads', href: '#downloads', caption: 'Catalogs & Attachments', icon: 'file' },
-  { id: 's7', label: 'Capabilities', href: '#features', caption: 'Core Pillars & Craft', icon: 'layers' },
-  { id: 's8', label: 'Pricing Plans', href: '#pricing', caption: 'Tiers & Subscriptions', icon: 'tag' },
-  { id: 's9', label: 'Reviews', href: '#testimonials', caption: 'Client Perspectives', icon: 'star' },
+  { id: 's6', label: 'Custom Commission', href: '#commission', caption: 'Material, Size & Budget', icon: 'sparkles' },
+  { id: 's7', label: 'File Downloads', href: '#downloads', caption: 'Catalogs & Attachments', icon: 'file' },
+  { id: 's8', label: 'Print QR Card', href: '#qr-card', caption: 'Packaging & Booth Card', icon: 'qr' },
+  { id: 's9', label: 'Plans & Tiers', href: '#pricing', caption: 'Tiers & Subscriptions', icon: 'tag' },
+  { id: 's10', label: 'Reviews', href: '#testimonials', caption: 'Client Perspectives', icon: 'star' },
 ];
 
 export const GENERATED_IMAGES = {
@@ -547,6 +551,16 @@ export function switchConfigLanguage(config: PageConfig, lang: 'ar' | 'en'): Pag
         { id: 'al2', label: 'Studio Location Map', url: 'https://maps.google.com', badge: 'Visit Atelier', enabled: true },
       ],
       galleryTitle: 'Selected Exhibition Works',
+      commission: {
+        sectionTitle: 'Commission a Bespoke Piece',
+        sectionSubtitle:
+          'Select your preferred craft material, dimension, and budget range to send a direct specification to our atelier.',
+        materials: ['Fustat Ceramic', 'Hammered Brass', 'Nubian Wood', 'Woven Linen & Silk'],
+        dimensions: ['Compact (25 cm)', 'Medium (45 cm)', 'Gallery Statement (80+ cm)'],
+        budgetRanges: ['$90 – $180', '$180 – $400', '$400+ Bespoke'],
+        deliveryNote: 'Estimated handcrafting time: 10–18 business days with insured shipping.',
+        submitLabel: 'Send Commission Request',
+      },
       downloadsTitle: 'Downloadable Catalogs & Specs (PDF)',
       downloads: [
         {
@@ -566,6 +580,15 @@ export function switchConfigLanguage(config: PageConfig, lang: 'ar' | 'en'): Pag
           published: true,
         },
       ],
+      qrCard: {
+        sectionTitle: 'Print-to-Digital Studio QR Card',
+        cardHeadline: 'Scan to Explore Our Full Atelier',
+        cardSubtitle:
+          'Download a print-ready card for packaging boxes, exhibition tables, or authenticity certificates.',
+        targetUrl: '',
+        careNote: 'Handcrafted in Cairo · Keep away from harsh abrasives',
+        printTagLabel: 'AUTHENTICITY & DIGITAL CATALOG',
+      },
       gallery: [
         {
           id: 'g1',
@@ -793,6 +816,16 @@ export function switchConfigLanguage(config: PageConfig, lang: 'ar' | 'en'): Pag
       { id: 'al2', label: 'موقع الورشة على الخريطة', url: 'https://maps.google.com', badge: 'زيارة', enabled: true },
     ],
     galleryTitle: 'مختارات العرض الحصري',
+    commission: {
+      sectionTitle: 'اطلب تنفيذ قطعة فنية مخصصة لك',
+      sectionSubtitle:
+        'اختر الخامة والمقاس والميزانية المناسبة، وأرسل تفاصيل طلبك مباشرة لورشة الاستوديو أو عبر واتساب.',
+      materials: ['خزف الفسطاط', 'نحاس مطروق يدوياً', 'خشب أرابيسك ونوبي', 'نسيج كتان وحرير طبيعي'],
+      dimensions: ['مقاس مكتبي (٢٥ سم)', 'مقاس متوسط (٤٥ سم)', 'قطعة عرض رئيسية (+٨٠ سم)'],
+      budgetRanges: ['١,٥٠٠ – ٣,٥٠٠ ج.م', '٣,٥٠٠ – ٧,٥٠٠ ج.م', '+٧,٥٠٠ ج.م إصدار خاص'],
+      deliveryNote: 'مدة التنفيذ اليدوي المتوقعة: ١٠ إلى ١٨ يوم عمل شاملة التغليف والشحن المؤمّن.',
+      submitLabel: 'إرسال طلب التنفيذ الخاص',
+    },
     downloadsTitle: 'ملفات الكتالوج والمواصفات للتحميل (PDF)',
     downloads: [
       {
@@ -812,6 +845,15 @@ export function switchConfigLanguage(config: PageConfig, lang: 'ar' | 'en'): Pag
         published: true,
       },
     ],
+    qrCard: {
+      sectionTitle: 'كارت QR الرقمي للتغليف والمعارض',
+      cardHeadline: 'امسح الكود لتصفح الاستوديو وطلب القطع المخصصة',
+      cardSubtitle:
+        'حمّل بطاقة جاهزة للطباعة وضعها داخل علب التغليف أو على طاولة المعارض والبازارات.',
+      targetUrl: '',
+      careNote: 'صُنع يدوياً في القاهرة · يُنظف بقطعة قماش جافة ناعمة',
+      printTagLabel: 'شهادة أصالة وكتالوج رقمي',
+    },
     gallery: [
       {
         id: 'g1',
@@ -930,6 +972,7 @@ function createBaseConfig(overrides: Partial<PageConfig>): PageConfig {
     storeLayout: 'grid',
     cardRadius: 14,
     gridGap: 24,
+    hero3DMode: 'auto',
     motionStyle: 'none',
     tilt3D: false,
     shineEffect: false,
@@ -1088,6 +1131,16 @@ function createBaseConfig(overrides: Partial<PageConfig>): PageConfig {
       { id: 'al2', label: 'موقع الورشة على الخريطة', url: 'https://maps.google.com', badge: 'زيارة', enabled: true },
     ],
     galleryTitle: 'مختارات العرض الحصري',
+    commission: {
+      sectionTitle: 'اطلب تنفيذ قطعة فنية مخصصة لك',
+      sectionSubtitle:
+        'اختر الخامة والمقاس والميزانية المناسبة، وأرسل تفاصيل طلبك مباشرة لورشة الاستوديو أو عبر واتساب.',
+      materials: ['خزف الفسطاط', 'نحاس مطروق يدوياً', 'خشب أرابيسك ونوبي', 'نسيج كتان وحرير طبيعي'],
+      dimensions: ['مقاس مكتبي (٢٥ سم)', 'مقاس متوسط (٤٥ سم)', 'قطعة عرض رئيسية (+٨٠ سم)'],
+      budgetRanges: ['١,٥٠٠ – ٣,٥٠٠ ج.م', '٣,٥٠٠ – ٧,٥٠٠ ج.م', '+٧,٥٠٠ ج.م إصدار خاص'],
+      deliveryNote: 'مدة التنفيذ اليدوي المتوقعة: ١٠ إلى ١٨ يوم عمل شاملة التغليف والشحن المؤمّن.',
+      submitLabel: 'إرسال طلب التنفيذ الخاص',
+    },
     downloadsTitle: 'مركز الملفات والكتالوجات للتحميل المباشر',
     downloads: [
       {
@@ -1107,6 +1160,15 @@ function createBaseConfig(overrides: Partial<PageConfig>): PageConfig {
         published: true,
       },
     ],
+    qrCard: {
+      sectionTitle: 'كارت QR الرقمي للتغليف والمعارض',
+      cardHeadline: 'امسح الكود لتصفح الاستوديو وطلب القطع المخصصة',
+      cardSubtitle:
+        'حمّل بطاقة جاهزة للطباعة وضعها داخل علب التغليف أو على طاولة المعارض والبازارات.',
+      targetUrl: '',
+      careNote: 'صُنع يدوياً في القاهرة · يُنظف بقطعة قماش جافة ناعمة',
+      printTagLabel: 'شهادة أصالة وكتالوج رقمي',
+    },
     extraMedia: [],
     gallery: [
       {
@@ -1221,7 +1283,9 @@ function createBaseConfig(overrides: Partial<PageConfig>): PageConfig {
       featuresSection: true,
       artistStory: true,
       gallerySection: true,
+      commissionSection: true,
       downloadsSection: true,
+      qrSection: true,
       pricingSection: true,
       testimonialsSection: true,
       sidebarSearch: true,
@@ -1236,6 +1300,12 @@ function createBaseConfig(overrides: Partial<PageConfig>): PageConfig {
     colors: { ...base.colors, ...(overrides.colors || {}) },
     heroMedia: { ...base.heroMedia, ...(overrides.heroMedia || {}) },
     video: { ...base.video, ...(overrides.video || {}) },
+    commission: overrides.commission
+      ? { ...base.commission!, ...overrides.commission }
+      : base.commission,
+    qrCard: overrides.qrCard
+      ? { ...base.qrCard!, ...overrides.qrCard }
+      : base.qrCard,
     visibility: { ...base.visibility, ...(overrides.visibility || {}) },
   };
 }

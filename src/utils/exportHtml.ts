@@ -1,5 +1,6 @@
 import { PageConfig } from '../types/studio';
 import { deriveDownloadFilename } from './pdfDownload';
+import { buildQrSvgString } from './qrSvg';
 import { parseSmartVideoUrl } from './videoParser';
 
 function escapeHtml(text: string): string {
@@ -35,11 +36,14 @@ export function generateStandaloneHtml(config: PageConfig): string {
   const shineEffect = Boolean(config.shineEffect);
   const smoothScroll = config.smoothScroll !== false;
   const marqueeEnabled = Boolean(config.marqueeEnabled && config.marqueeText?.trim());
-  const is3DEngine =
+  const isNaturally3D =
     config.layoutEngine === 'lusion-3d' ||
     config.layoutEngine === 'aceternity-3d' ||
     config.layoutEngine === 'apple-scroll' ||
     config.layoutEngine === 'cult-avant';
+  const hero3DMode = config.hero3DMode || 'auto';
+  const is3DEngine =
+    hero3DMode === '3d' ? true : hero3DMode === 'static' ? false : isNaturally3D;
 
   const publishedOffers = (config.offers || []).filter((o) => o.published);
   const publishedDownloads = (config.downloads || []).filter((d) => d.published);
@@ -580,12 +584,87 @@ export function generateStandaloneHtml(config: PageConfig): string {
         </section>`
       : '';
 
+  const comm = config.commission;
+  const commMaterials = comm?.materials?.length ? comm.materials : ['خزف', 'نحاس', 'خشب'];
+  const commDimensions = comm?.dimensions?.length ? comm.dimensions : ['25 cm', '45 cm', '80+ cm'];
+  const commBudgets = comm?.budgetRanges?.length ? comm.budgetRanges : ['Standard', 'Collectors', 'Bespoke'];
+
+  const commissionHtml = visibility.commissionSection
+    ? `<section id="commission" style="max-width: 1200px; margin: 0 auto; padding: 64px 24px;">
+        <h2 style="font-family: '${activeHeading}', serif; font-size: calc(2rem * ${headingScale}); font-weight: 700; margin: 0 0 8px 0;">${escapeHtml(
+          comm?.sectionTitle || (config.language === 'ar' ? 'اطلب تنفيذ قطعة مخصصة' : 'Custom Commission')
+        )}</h2>
+        <p style="color: ${colors.mutedText}; margin: 0 0 24px 0;">${escapeHtml(
+          comm?.sectionSubtitle || ''
+        )}</p>
+        <form onsubmit="return rouhSubmitCommission(event)" style="background: ${colors.surface}; border: 1px solid ${colors.border}; border-radius: ${cardRadius}px; padding: 24px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px;">
+          <div>
+            <label style="display: block; font-size: 0.8rem; font-weight: 700; margin-bottom: 6px;">${config.language === 'ar' ? 'الخامة' : 'Material'}</label>
+            <select id="comm-material" style="width: 100%; padding: 9px; border-radius: 8px; border: 1px solid ${colors.border}; background: ${colors.background}; color: ${colors.text};">
+              ${commMaterials.map((m) => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label style="display: block; font-size: 0.8rem; font-weight: 700; margin-bottom: 6px;">${config.language === 'ar' ? 'المقاس' : 'Dimensions'}</label>
+            <select id="comm-dim" style="width: 100%; padding: 9px; border-radius: 8px; border: 1px solid ${colors.border}; background: ${colors.background}; color: ${colors.text};">
+              ${commDimensions.map((d) => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label style="display: block; font-size: 0.8rem; font-weight: 700; margin-bottom: 6px;">${config.language === 'ar' ? 'الميزانية' : 'Budget'}</label>
+            <select id="comm-budget" style="width: 100%; padding: 9px; border-radius: 8px; border: 1px solid ${colors.border}; background: ${colors.background}; color: ${colors.text};">
+              ${commBudgets.map((b) => `<option value="${escapeHtml(b)}">${escapeHtml(b)}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label style="display: block; font-size: 0.8rem; font-weight: 700; margin-bottom: 6px;">${config.language === 'ar' ? 'الاسم' : 'Name'}</label>
+            <input id="comm-name" required style="width: 100%; padding: 9px; border-radius: 8px; border: 1px solid ${colors.border}; background: ${colors.background}; color: ${colors.text};" />
+          </div>
+          <div>
+            <label style="display: block; font-size: 0.8rem; font-weight: 700; margin-bottom: 6px;">${config.language === 'ar' ? 'الهاتف' : 'Phone'}</label>
+            <input id="comm-phone" required style="width: 100%; padding: 9px; border-radius: 8px; border: 1px solid ${colors.border}; background: ${colors.background}; color: ${colors.text};" />
+          </div>
+          <div style="display: flex; align-items: flex-end;">
+            <button type="submit" style="width: 100%; background: ${colors.accent}; color: ${colors.accentText}; border: 0; padding: 10px 18px; border-radius: 10px; font-weight: 700; cursor: pointer;">${escapeHtml(
+              comm?.submitLabel || (config.language === 'ar' ? 'إرسال عبر واتساب' : 'Send via WhatsApp')
+            )}</button>
+          </div>
+        </form>
+      </section>`
+    : '';
+
+  const qrCfg = config.qrCard;
+  const qrUrl = (qrCfg?.targetUrl || '').trim() || 'https://tiraz-studio.local/';
+  const qrInlineSvg = buildQrSvgString(qrUrl, '#141414', '#FFFFFF', 180);
+  const qrHtml = visibility.qrSection
+    ? `<section id="qr-card" style="max-width: 1200px; margin: 0 auto; padding: 64px 24px;">
+        <div style="background: ${colors.surface}; border: 1px solid ${colors.border}; border-radius: ${cardRadius}px; padding: 28px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px;">
+          <div style="max-width: 560px;">
+            <div style="font-size: 0.78rem; font-weight: 700; color: ${colors.accent}; margin-bottom: 8px;">${escapeHtml(
+              qrCfg?.printTagLabel || 'STUDIO QR'
+            )}</div>
+            <h2 style="font-family: '${activeHeading}', serif; font-size: calc(1.75rem * ${headingScale}); font-weight: 700; margin: 0 0 8px 0;">${escapeHtml(
+              qrCfg?.sectionTitle || (config.language === 'ar' ? 'كارت QR الرقمي' : 'Studio QR Card')
+            )}</h2>
+            <p style="margin: 0; color: ${colors.mutedText};">${escapeHtml(qrCfg?.cardSubtitle || '')}</p>
+          </div>
+          <div style="background: #FAF8F4; color: #1C1917; border: 1px solid #D8CFC0; border-radius: 14px; padding: 18px; text-align: center; min-width: 220px;">
+            <div style="font-weight: 800; font-size: 0.95rem; margin-bottom: 10px;">${escapeHtml(config.brandName)}</div>
+            <div style="display: inline-block; background: #fff; padding: 8px; border-radius: 10px;">${qrInlineSvg}</div>
+            <div style="font-size: 0.75rem; margin-top: 8px; color: #57534E;">${escapeHtml(qrCfg?.careNote || '')}</div>
+          </div>
+        </div>
+      </section>`
+    : '';
+
   const sectionHtmlMap: Record<string, string> = {
     offers: offersCarouselHtml,
     video: videoHtml,
     features: featuresHtml,
     gallery: galleryHtml,
+    commission: commissionHtml,
     downloads: downloadsHtml,
+    qr: qrHtml,
     pricing: pricingHtml,
     testimonials: testimonialsHtml,
   };
@@ -593,7 +672,7 @@ export function generateStandaloneHtml(config: PageConfig): string {
   const orderedSectionsHtml = (
     config.sectionOrder && config.sectionOrder.length > 0
       ? config.sectionOrder
-      : ['offers', 'video', 'features', 'gallery', 'downloads', 'pricing', 'testimonials']
+      : ['offers', 'video', 'features', 'gallery', 'commission', 'downloads', 'qr', 'pricing', 'testimonials']
   )
     .map((key) => sectionHtmlMap[key] || '')
     .join('\n');
@@ -930,8 +1009,37 @@ export function generateStandaloneHtml(config: PageConfig): string {
         reveals.forEach(function (el) { el.classList.add('is-visible'); });
       }
 
+      window.rouhSubmitCommission = function (ev) {
+        ev.preventDefault();
+        var mat = document.getElementById('comm-material').value;
+        var dim = document.getElementById('comm-dim').value;
+        var bud = document.getElementById('comm-budget').value;
+        var nm = document.getElementById('comm-name').value;
+        var ph = document.getElementById('comm-phone').value;
+        var waNum = '${(config.whatsappNumber || '').replace(/[^\d]/g, '')}';
+        var msg = 'Custom Commission: ' + nm + ' (' + ph + ') | ' + mat + ' · ' + dim + ' · ' + bud;
+        if (waNum) {
+          window.open('https://wa.me/' + waNum + '?text=' + encodeURIComponent(msg), '_blank');
+        }
+        return false;
+      };
+
+      if (${is3DEngine ? 'true' : 'false'}) {
+        var heroEl = document.getElementById('top');
+        if (heroEl) {
+          heroEl.addEventListener('mousemove', function (e) {
+            var nx = (e.clientX / window.innerWidth - 0.5) * 8;
+            var ny = (e.clientY / window.innerHeight - 0.5) * -8;
+            var mainHero = document.querySelector('main > section');
+            if (mainHero) {
+              mainHero.style.transform = 'perspective(1200px) rotateY(' + (nx * 0.2).toFixed(2) + 'deg) rotateX(' + (ny * 0.2).toFixed(2) + 'deg)';
+            }
+          });
+        }
+      }
+
       if (document.documentElement.getAttribute('data-tilt') === 'on') {
-        var maxAngle = ${is3DEngine ? 4 : 8};
+        var maxAngle = ${hero3DMode === '3d' ? 8 : is3DEngine ? 5 : 8};
         document.querySelectorAll('.rouh-gallery-card').forEach(function (card) {
           card.addEventListener('mousemove', function (e) {
             var r = card.getBoundingClientRect();

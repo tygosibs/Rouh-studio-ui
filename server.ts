@@ -32,9 +32,37 @@ interface LeadRecord {
   webhookStatus: 'not-configured' | 'sent' | 'failed';
 }
 
+interface CommissionRecord {
+  id: string;
+  storeName: string;
+  name: string;
+  phone: string;
+  material: string;
+  dimension: string;
+  budget: string;
+  targetDate: string;
+  notes: string;
+  createdAt: string;
+  webhookStatus: 'not-configured' | 'sent' | 'failed';
+}
+
+interface PublishedStorefrontRecord {
+  brandName: string;
+  themeId: string;
+  publishedAt: string;
+  config: Record<string, unknown>;
+}
+
 interface AnalyticsEventRecord {
   id: string;
-  type: 'pdf_download' | 'coupon_copy' | 'offer_claim' | 'whatsapp_click' | 'page_view';
+  type:
+    | 'pdf_download'
+    | 'coupon_copy'
+    | 'offer_claim'
+    | 'whatsapp_click'
+    | 'page_view'
+    | 'commission_request'
+    | 'qr_download';
   label: string;
   meta?: string;
   timestamp: string;
@@ -50,6 +78,8 @@ interface WebhookSettings {
 interface DatabaseSchema {
   storeConfigs: StoreConfigRecord[];
   leads: LeadRecord[];
+  commissions: CommissionRecord[];
+  publishedStorefront: PublishedStorefrontRecord | null;
   analytics: {
     pageViews: number;
     offerClaims: number;
@@ -64,6 +94,8 @@ interface DatabaseSchema {
 const DEFAULT_DB: DatabaseSchema = {
   storeConfigs: [],
   leads: [],
+  commissions: [],
+  publishedStorefront: null,
   analytics: {
     pageViews: 0,
     offerClaims: 0,
@@ -92,6 +124,8 @@ function ensureDb(): DatabaseSchema {
     return {
       storeConfigs: Array.isArray(parsed.storeConfigs) ? parsed.storeConfigs : [],
       leads: Array.isArray(parsed.leads) ? parsed.leads : [],
+      commissions: Array.isArray(parsed.commissions) ? parsed.commissions : [],
+      publishedStorefront: parsed.publishedStorefront || null,
       analytics: {
         pageViews: parsed.analytics?.pageViews ?? 0,
         offerClaims: parsed.analytics?.offerClaims ?? 0,
@@ -361,10 +395,130 @@ async function createServer() {
     res.status(201).json({ ok: true, lead });
   });
 
-  // 4. Live Analytics API
+  // 4. Custom Commission Requests API
+  app.get('/api/commissions', (_req, res) => {
+    const db = ensureDb();
+    res.json({ commissions: db.commissions });
+  });
+
+  app.post('/api/commissions', async (req, res) => {
+    const body = req.body as {
+      storeName?: string;
+      name?: string;
+      phone?: string;
+      material?: string;
+      dimension?: string;
+      budget?: string;
+      targetDate?: string;
+      notes?: string;
+    };
+
+    const name = String(body?.name || '').trim().slice(0, 120);
+    const phone = String(body?.phone || '').trim().slice(0, 60);
+    if (!name || !phone) {
+      res.status(400).json({ error: 'Name and phone are required' });
+      return;
+    }
+
+    const db = ensureDb();
+    const createdAt = new Date().toISOString();
+    const material = String(body?.material || '').trim().slice(0, 120);
+    const dimension = String(body?.dimension || '').trim().slice(0, 120);
+    const budget = String(body?.budget || '').trim().slice(0, 120);
+    const targetDate = String(body?.targetDate || '').trim().slice(0, 60);
+    const notes = String(body?.notes || '').trim().slice(0, 1000);
+    const storeName = String(body?.storeName || 'Tiraz Studio').slice(0, 120);
+
+    const webhookStatus = await dispatchWebhook(db.webhook, {
+      event: 'custom_commission_requested',
+      storeName,
+      name,
+      phone,
+      material,
+      dimension,
+      budget,
+      targetDate,
+      notes,
+      createdAt,
+    });
+
+    if (webhookStatus !== 'not-configured') {
+      db.webhook.lastStatus = webhookStatus;
+      db.webhook.lastTriggeredAt = createdAt;
+    }
+
+    const commission: CommissionRecord = {
+      id: `comm-${Date.now()}`,
+      storeName,
+      name,
+      phone,
+      material,
+      dimension,
+      budget,
+      targetDate,
+      notes,
+      createdAt,
+      webhookStatus,
+    };
+
+    db.commissions.unshift(commission);
+    db.commissions = db.commissions.slice(0, 300);
+    db.analytics.recentEvents.unshift({
+      id: `evt-${Date.now()}`,
+      type: 'commission_request',
+      label: `${name} · ${material || 'Custom'}`,
+      meta: [dimension, budget].filter(Boolean).join(' · ') || phone,
+      timestamp: createdAt,
+    });
+    db.analytics.recentEvents = db.analytics.recentEvents.slice(0, 80);
+
+    writeDb(db);
+    res.status(201).json({ ok: true, commission });
+  });
+
+  app.delete('/api/commissions/:id', (req, res) => {
+    const db = ensureDb();
+    db.commissions = db.commissions.filter((c) => c.id !== req.params.id);
+    writeDb(db);
+    res.json({ ok: true });
+  });
+
+  // 5. Published Storefront Snapshot API (Draft vs. Published Live Workflow)
+  app.get('/api/storefront/published', (_req, res) => {
+    const db = ensureDb();
+    res.json({ ok: true, published: db.publishedStorefront || null });
+  });
+
+  app.post('/api/storefront/published', (req, res) => {
+    const body = req.body as {
+      brandName?: string;
+      themeId?: string;
+      config?: Record<string, unknown>;
+    };
+    if (!body || !body.config || typeof body.config !== 'object') {
+      res.status(400).json({ error: 'Invalid storefront config payload' });
+      return;
+    }
+    const db = ensureDb();
+    const record: PublishedStorefrontRecord = {
+      brandName: String(body.brandName || 'Untitled Store').slice(0, 120),
+      themeId: String(body.themeId || 'default').slice(0, 80),
+      publishedAt: new Date().toISOString(),
+      config: body.config,
+    };
+    db.publishedStorefront = record;
+    writeDb(db);
+    res.status(201).json({ ok: true, published: record });
+  });
+
+  // 6. Live Analytics API
   app.get('/api/analytics', (_req, res) => {
     const db = ensureDb();
-    res.json({ analytics: db.analytics, totalLeads: db.leads.length });
+    res.json({
+      analytics: db.analytics,
+      totalLeads: db.leads.length,
+      totalCommissions: db.commissions.length,
+    });
   });
 
   app.post('/api/analytics/event', (req, res) => {
@@ -373,7 +527,15 @@ async function createServer() {
       label?: string;
       meta?: string;
     };
-    const allowed = ['pdf_download', 'coupon_copy', 'offer_claim', 'whatsapp_click', 'page_view'];
+    const allowed = [
+      'pdf_download',
+      'coupon_copy',
+      'offer_claim',
+      'whatsapp_click',
+      'page_view',
+      'commission_request',
+      'qr_download',
+    ];
     if (!body?.type || !allowed.includes(body.type)) {
       res.status(400).json({ error: 'Invalid analytics event type' });
       return;

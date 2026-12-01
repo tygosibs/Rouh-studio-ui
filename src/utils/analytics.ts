@@ -5,7 +5,9 @@ export type AnalyticsEventType =
   | 'coupon_copy'
   | 'offer_claim'
   | 'whatsapp_click'
-  | 'page_view';
+  | 'page_view'
+  | 'commission_request'
+  | 'qr_download';
 
 export interface AnalyticsEventRecord {
   id: string;
@@ -34,6 +36,27 @@ export interface LeadRecord {
   phone: string;
   createdAt: string;
   webhookStatus: 'not-configured' | 'sent' | 'failed';
+}
+
+export interface CommissionRecord {
+  id: string;
+  storeName: string;
+  name: string;
+  phone: string;
+  material: string;
+  dimension: string;
+  budget: string;
+  targetDate: string;
+  notes: string;
+  createdAt: string;
+  webhookStatus: 'not-configured' | 'sent' | 'failed';
+}
+
+export interface PublishedStorefrontRecord {
+  brandName: string;
+  themeId: string;
+  publishedAt: string;
+  config: Partial<PageConfig>;
 }
 
 export interface StoreConfigRecord {
@@ -110,6 +133,80 @@ export async function fetchLeadsData(): Promise<LeadRecord[]> {
     return Array.isArray(data.leads) ? data.leads : [];
   } catch {
     return [];
+  }
+}
+
+export async function submitCommissionRequest(payload: {
+  storeName: string;
+  name: string;
+  phone: string;
+  material: string;
+  dimension: string;
+  budget: string;
+  targetDate: string;
+  notes: string;
+}): Promise<{ ok: boolean; commission?: CommissionRecord }> {
+  try {
+    const res = await fetch('/api/commissions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) return { ok: false };
+    return (await res.json()) as { ok: boolean; commission: CommissionRecord };
+  } catch {
+    return { ok: false };
+  }
+}
+
+export async function fetchCommissionsData(): Promise<CommissionRecord[]> {
+  try {
+    const res = await fetch('/api/commissions');
+    if (!res.ok) return [];
+    const data = (await res.json()) as { commissions: CommissionRecord[] };
+    return Array.isArray(data.commissions) ? data.commissions : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function deleteCommissionFromDb(id: string): Promise<boolean> {
+  try {
+    const res = await fetch(`/api/commissions/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+export async function fetchPublishedStorefront(): Promise<PublishedStorefrontRecord | null> {
+  try {
+    const res = await fetch('/api/storefront/published');
+    if (!res.ok) return null;
+    const data = (await res.json()) as { published: PublishedStorefrontRecord | null };
+    return data.published || null;
+  } catch {
+    return null;
+  }
+}
+
+export async function publishStorefrontToServer(payload: {
+  brandName: string;
+  themeId: string;
+  config: PageConfig;
+}): Promise<{ ok: boolean; published?: PublishedStorefrontRecord }> {
+  try {
+    const res = await fetch('/api/storefront/published', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) return { ok: false };
+    return (await res.json()) as { ok: boolean; published: PublishedStorefrontRecord };
+  } catch {
+    return { ok: false };
   }
 }
 

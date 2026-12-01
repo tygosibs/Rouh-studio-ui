@@ -13,7 +13,9 @@ import {
   Link2,
   Menu,
   MessageCircle,
+  QrCode,
   Search,
+  Sparkles,
   Star,
   Tag,
   User,
@@ -23,7 +25,9 @@ import { DEFAULT_SECTION_ORDER } from '../data/themes';
 import { PageConfig, PageSectionKey, SidebarIconName } from '../types/studio';
 import { trackAnalyticsEvent } from '../utils/analytics';
 import { triggerFileDownload } from '../utils/pdfDownload';
+import { CommissionSection } from './CommissionSection';
 import { PromoOfferEngine } from './PromoOfferEngine';
+import { QrStudioCard } from './QrStudioCard';
 import { SmartVideoPlayer } from './SmartVideoPlayer';
 import { SocialWhatsAppWidget } from './SocialWhatsAppWidget';
 
@@ -57,6 +61,10 @@ function getSidebarIcon(name?: SidebarIconName) {
       return Link2;
     case 'user':
       return User;
+    case 'qr':
+      return QrCode;
+    case 'sparkles':
+      return Sparkles;
     default:
       return Home;
   }
@@ -74,11 +82,14 @@ export const LandingRenderer: React.FC<LandingRendererProps> = ({
   const canvasRef = useRef<HTMLDivElement | null>(null);
 
   const { colors, visibility, heroMedia, video } = config;
-  const is3DEngine =
+  const isNaturally3D =
     config.layoutEngine === 'lusion-3d' ||
     config.layoutEngine === 'aceternity-3d' ||
     config.layoutEngine === 'apple-scroll' ||
     config.layoutEngine === 'cult-avant';
+  const hero3DMode = config.hero3DMode || 'auto';
+  const is3DEngine =
+    hero3DMode === '3d' ? true : hero3DMode === 'static' ? false : isNaturally3D;
 
   const isSwiss = config.layoutEngine === 'swiss-grid';
   const isBentoHub = config.layoutEngine === 'bento-hub';
@@ -158,7 +169,7 @@ export const LandingRenderer: React.FC<LandingRendererProps> = ({
   }, [config.sidebarItems, sidebarQuery]);
 
   const handleMouseMove = (e: React.MouseEvent<HTMLElement>) => {
-    if (!is3DEngine || !heroRef.current) return;
+    if (!is3DEngine || compactPreview || !heroRef.current) return;
     const rect = heroRef.current.getBoundingClientRect();
     const nx = (e.clientX - rect.left) / rect.width - 0.5;
     const ny = (e.clientY - rect.top) / rect.height - 0.5;
@@ -174,8 +185,7 @@ export const LandingRenderer: React.FC<LandingRendererProps> = ({
     if (!rect.width || !rect.height) return;
     const x = e.clientX - rect.left;
     const y = e.clientY - rect.top;
-    // Calibrated tilt: softer on already-kinetic 3D themes so motion never overloads
-    const maxAngle = is3DEngine ? 4 : 8;
+    const maxAngle = hero3DMode === '3d' ? 8 : is3DEngine ? 5 : 8;
     const rotateX = ((y - rect.height / 2) / (rect.height / 2)) * -maxAngle;
     const rotateY = ((x - rect.width / 2) / (rect.width / 2)) * maxAngle;
     card.style.transform = `perspective(1000px) rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY.toFixed(2)}deg) scale3d(1.015, 1.015, 1.015)`;
@@ -871,7 +881,16 @@ export const LandingRenderer: React.FC<LandingRendererProps> = ({
                   </div>
                 </div>
               ) : (
-                <div className="relative">
+                <div
+                  className="relative"
+                  style={{
+                    transform:
+                      is3DEngine && !compactPreview
+                        ? `perspective(1200px) rotateY(${mouseTilt.x * 0.25}deg) rotateX(${mouseTilt.y * 0.25}deg)`
+                        : undefined,
+                    transition: 'transform 200ms cubic-bezier(0.16, 1, 0.3, 1)',
+                  }}
+                >
                   <div className="max-w-3xl">
                     {visibility.heroKicker && (
                       <p className="mb-3 text-xs font-semibold tracking-wide" style={{ color: colors.accent }}>
@@ -1437,6 +1456,18 @@ export const LandingRenderer: React.FC<LandingRendererProps> = ({
               );
             }
 
+            if (sectionKey === 'commission') {
+              if (!visibility.commissionSection) return null;
+              return (
+                <CommissionSection
+                  key="commission"
+                  config={config}
+                  headingFont={activeHeadingFont}
+                  cardCorner={cardCorner}
+                />
+              );
+            }
+
             if (sectionKey === 'downloads') {
               const publishedPdfs = (config.downloads || []).filter((d) => d.published);
               if (!visibility.downloadsSection || publishedPdfs.length === 0) return null;
@@ -1517,6 +1548,18 @@ export const LandingRenderer: React.FC<LandingRendererProps> = ({
                     </div>
                   </div>
                 </section>
+              );
+            }
+
+            if (sectionKey === 'qr') {
+              if (!visibility.qrSection) return null;
+              return (
+                <QrStudioCard
+                  key="qr"
+                  config={config}
+                  headingFont={activeHeadingFont}
+                  cardCorner={cardCorner}
+                />
               );
             }
 

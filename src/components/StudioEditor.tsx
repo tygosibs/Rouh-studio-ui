@@ -18,13 +18,15 @@ import {
   Moon,
   Palette,
   Plus,
+  QrCode,
   RotateCcw,
   Share2,
-  ShieldCheck,
   Smartphone,
+  Sparkles,
   Sun,
   Tablet,
   Trash2,
+  Undo2,
   Upload,
   User,
   Waves,
@@ -49,6 +51,7 @@ import {
 import { uploadFileToServer } from '../utils/analytics';
 import { ColorLibrariesStudio } from './ColorLibrariesStudio';
 import {
+  Hero3DMode,
   ImagePlacement,
   MotionRevealStyle,
   OfferDisplayMode,
@@ -79,6 +82,11 @@ interface StudioEditorProps {
   onChange: (updater: (prev: PageConfig) => PageConfig) => void;
   onResetTheme: () => void;
   onOpenFullscreen: () => void;
+  publishedAt?: string | null;
+  hasUnpublishedChanges?: boolean;
+  onPublishLive?: () => Promise<void> | void;
+  onRevertToPublished?: () => void;
+  isPublishing?: boolean;
 }
 
 function moveItem<T>(arr: T[], index: number, delta: -1 | 1): T[] {
@@ -111,7 +119,9 @@ const SECTION_VISIBILITY_MAP: Record<PageSectionKey, keyof PageConfig['visibilit
   video: 'videoSection',
   features: 'featuresSection',
   gallery: 'gallerySection',
+  commission: 'commissionSection',
   downloads: 'downloadsSection',
+  qr: 'qrSection',
   pricing: 'pricingSection',
   testimonials: 'testimonialsSection',
 };
@@ -122,6 +132,11 @@ export const StudioEditor: React.FC<StudioEditorProps> = ({
   onChange,
   onResetTheme,
   onOpenFullscreen,
+  publishedAt,
+  hasUnpublishedChanges = false,
+  onPublishLive,
+  onRevertToPublished,
+  isPublishing = false,
 }) => {
   const isAr = uiLang === 'ar';
   const [activeSection, setActiveSection] = useState<StudioSection>('brand');
@@ -138,7 +153,9 @@ export const StudioEditor: React.FC<StudioEditorProps> = ({
     video: isAr ? 'مشغّل الفيديو الذكي' : 'Smart Video Showcase',
     features: isAr ? 'قسم المميزات والقدرات' : 'Features Grid',
     gallery: isAr ? 'معرض الأعمال والمنتجات' : 'Gallery & Products',
+    commission: isAr ? 'بناء طلبات التنفيذ الخاصة' : 'Custom Commission Builder',
     downloads: isAr ? 'مركز الملفات والتحميلات' : 'Downloadable Files & Docs',
+    qr: isAr ? 'كارت QR للتغليف والمعارض' : 'Print-to-Digital QR Card',
     pricing: isAr ? 'باقات الأسعار والاشتراك' : 'Pricing Plans',
     testimonials: isAr ? 'آراء العملاء والتوصيات' : 'Testimonials',
   };
@@ -153,8 +170,8 @@ export const StudioEditor: React.FC<StudioEditorProps> = ({
     { id: 'video', label: isAr ? 'الفيديو الذكي' : 'Smart Video', icon: Film },
     { id: 'offers', label: isAr ? 'العروض التفاعلية' : 'Promo Offers', icon: Gift },
     { id: 'colors', label: isAr ? 'الألوان والأحجام' : 'Colors & Type', icon: Palette },
-    { id: 'motion', label: isAr ? 'الحركات والماركي' : 'Motion & 3D', icon: Zap },
-    { id: 'sections', label: isAr ? 'الملفات والترتيب' : 'Order & Files', icon: Eye },
+    { id: 'motion', label: isAr ? 'الحركات و3D' : 'Motion & 3D', icon: Zap },
+    { id: 'sections', label: isAr ? 'الأقسام والـ QR' : 'Order, QR & Spec', icon: Eye },
     { id: 'social', label: isAr ? 'التواصل' : 'Social & WA', icon: Share2 },
   ];
 
@@ -879,6 +896,8 @@ export const StudioEditor: React.FC<StudioEditorProps> = ({
                               <option value="gift">Gift</option>
                               <option value="link">Link</option>
                               <option value="user">User</option>
+                              <option value="qr">QR Code</option>
+                              <option value="sparkles">Custom</option>
                             </select>
                             <input
                               type="text"
@@ -2190,59 +2209,102 @@ export const StudioEditor: React.FC<StudioEditorProps> = ({
             </div>
           )}
 
-          {/* 5. MOTION ENGINE, 3D & MARQUEE */}
+          {/* 5. MOTION ENGINE, UNIVERSAL 3D & MARQUEE */}
           {activeSection === 'motion' && (
             <div className="space-y-5">
-              {/* Static vs Kinetic Nature Banner */}
-              <div
-                className={`rounded-xl border p-3.5 ${
-                  isKineticTheme
-                    ? 'border-amber-300 bg-amber-50 text-amber-950 dark:border-amber-800/70 dark:bg-amber-950/40 dark:text-amber-200'
-                    : 'border-emerald-300 bg-emerald-50 text-emerald-950 dark:border-emerald-800/60 dark:bg-emerald-950/30 dark:text-emerald-200'
-                }`}
-              >
-                <div className="flex items-center gap-2 text-xs font-bold">
-                  {isKineticTheme ? (
-                    <ShieldCheck className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
-                  ) : (
-                    <Anchor className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                  )}
-                  <span>
-                    {isKineticTheme
-                      ? isAr
-                        ? 'تصميم متحرك بطبيعته · محمي من التكديس المفرط'
-                        : 'Kinetic Theme · Over-Animation Guard Active'
-                      : isAr
-                      ? 'تصميم ثابت بطبيعته · جميع الحركات متاحة بحرية'
-                      : 'Static Theme · Full Motion Engine Unlocked'}
+              {/* Universal Motion & 3D Freedom Banner + 1-Click Switchers */}
+              <div className="space-y-3 rounded-xl border border-stone-200 bg-stone-50 p-3.5 dark:border-stone-800 dark:bg-stone-950">
+                <div className="flex items-center justify-between gap-2 text-xs font-bold text-stone-900 dark:text-stone-50">
+                  <div className="flex items-center gap-2">
+                    <Zap className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+                    <span>
+                      {isAr
+                        ? 'تحكم حر كامل: حوّل أي سمة لمتحركة 3D أو ثبتها تماماً'
+                        : 'Universal Freedom: Make Any Theme 3D Animated or Static'}
+                    </span>
+                  </div>
+                  <span className="font-mono text-[10px] text-stone-500 dark:text-stone-400">
+                    {isKineticTheme ? (isAr ? 'أصل متحرك' : 'Native 3D') : (isAr ? 'أصل ثابت' : 'Native Static')}
                   </span>
                 </div>
-                <p className="mt-1.5 text-[11px] leading-relaxed opacity-90">
-                  {isKineticTheme
-                    ? isAr
-                      ? 'المتحرك لا نحركه زيادة: لأن هذا القالب مبني بحركات 3D تفاعلية أصلية، تم تقنين تأثيرات الميلان الإضافية والـ 3D Flip لمنع التضارب البصري.'
-                      : 'Already-kinetic themes include built-in 3D motion, so heavy extra 3D tilt/flip stacking is disabled automatically.'
-                    : isAr
-                    ? 'يمكنك إضافة حركات الظهور عند التمرير، ميلان البطاقات ثلاثي الأبعاد، اللمعة الضوئية، أو الشريط الإخباري اللانهائي على هذا التصميم الثابت.'
-                    : 'Add scroll reveals, 3D card mouse tilt, luxury shine hover, smooth scrolling, and a running marquee freely.'}
+                <p className="text-[11px] leading-relaxed text-stone-600 dark:text-stone-400">
+                  {isAr
+                    ? 'لم يعد هناك سمة مقفولة: يمكنك تحويل أي واجهة ثابتة إلى متحركة ثلاثية الأبعاد، أو تثبيت أي واجهة متحركة لتصبح هادئة وثابتة بضغطة واحدة.'
+                    : 'No lock-ins: turn any static layout into interactive 3D motion, or freeze any kinetic layout into a crisp static display.'}
                 </p>
-                {isKineticTheme && (
+
+                <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
                     onClick={() =>
                       onChange((prev) => ({
                         ...prev,
+                        hero3DMode: '3d',
+                        motionStyle: 'flip-3d',
+                        tilt3D: true,
+                        shineEffect: true,
+                        smoothScroll: true,
+                      }))
+                    }
+                    className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-2.5 py-2 text-[11px] font-bold transition-colors ${
+                      config.hero3DMode === '3d' && config.tilt3D
+                        ? 'border-stone-900 bg-stone-900 text-white dark:border-stone-100 dark:bg-stone-100 dark:text-stone-950'
+                        : 'border-stone-300 bg-white text-stone-900 hover:bg-stone-100 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100'
+                    }`}
+                  >
+                    <Zap className="h-3.5 w-3.5" />
+                    <span>{isAr ? 'تحويل لمتحرك 3D كامل' : 'Full 3D Animated'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onChange((prev) => ({
+                        ...prev,
+                        hero3DMode: 'static',
                         motionStyle: 'none',
                         tilt3D: false,
                         shineEffect: false,
                       }))
                     }
-                    className="mt-2.5 inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-amber-900/10 px-3 py-1.5 text-[11px] font-bold hover:bg-amber-900/20 dark:bg-amber-300/15"
+                    className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-2.5 py-2 text-[11px] font-bold transition-colors ${
+                      config.hero3DMode === 'static' && config.motionStyle === 'none' && !config.tilt3D
+                        ? 'border-stone-900 bg-stone-900 text-white dark:border-stone-100 dark:bg-stone-100 dark:text-stone-950'
+                        : 'border-stone-300 bg-white text-stone-900 hover:bg-stone-100 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100'
+                    }`}
                   >
                     <Anchor className="h-3.5 w-3.5" />
-                    <span>{isAr ? 'تهدئة وإيقاف الحركات الإضافية' : 'Calm Extra Motion'}</span>
+                    <span>{isAr ? 'تثبيت كامل (وضع هادئ)' : 'Freeze Static Mode'}</span>
                   </button>
-                )}
+                </div>
+
+                {/* Hero 3D Parallax Override */}
+                <div className="space-y-1.5 border-t border-stone-200 pt-2.5 dark:border-stone-800">
+                  <span className="block text-[11px] font-bold text-stone-700 dark:text-stone-300">
+                    {isAr ? 'وضع العمق ثلاثي الأبعاد للواجهة (Hero 3D)' : 'Hero Interactive 3D Depth'}
+                  </span>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {(
+                      [
+                        { id: 'auto', label: isAr ? 'حسب القالب' : 'Theme Auto' },
+                        { id: '3d', label: isAr ? 'مفعل 3D للجميع' : 'Force 3D On' },
+                        { id: 'static', label: isAr ? 'ثابت بدون 3D' : 'Force Static' },
+                      ] as { id: Hero3DMode; label: string }[]
+                    ).map((m) => (
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={() => onChange((prev) => ({ ...prev, hero3DMode: m.id }))}
+                        className={`cursor-pointer rounded-lg border py-1.5 text-[11px] font-semibold transition-colors ${
+                          (config.hero3DMode || 'auto') === m.id
+                            ? 'border-stone-900 bg-stone-900 text-white dark:border-stone-100 dark:bg-stone-100 dark:text-stone-950'
+                            : 'border-stone-200 bg-white text-stone-700 hover:bg-stone-100 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-300'
+                        }`}
+                      >
+                        {m.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
               </div>
 
               {/* Scroll Reveal Style Selector */}
@@ -2285,8 +2347,8 @@ export const StudioEditor: React.FC<StudioEditorProps> = ({
                         id: 'flip-3d',
                         titleAr: 'انقلاب منظور 3D (3D Flip)',
                         titleEn: '3D Perspective Flip',
-                        descAr: 'عمق ثلاثي الأبعاد للسمات الثابتة فقط.',
-                        descEn: '3D tilt reveal (static themes only).',
+                        descAr: 'عمق ثلاثي الأبعاد متاح على جميع السمات الثابتة والمتحركة.',
+                        descEn: '3D perspective depth available across every theme.',
                       },
                     ] as {
                       id: MotionRevealStyle;
@@ -2297,21 +2359,17 @@ export const StudioEditor: React.FC<StudioEditorProps> = ({
                     }[]
                   ).map((opt) => {
                     const active = (config.motionStyle || 'none') === opt.id;
-                    const guarded = isKineticTheme && opt.id === 'flip-3d';
                     return (
                       <button
                         key={opt.id}
                         type="button"
-                        disabled={guarded}
                         onClick={() =>
                           onChange((prev) => ({ ...prev, motionStyle: opt.id }))
                         }
-                        className={`flex items-center justify-between gap-2 rounded-xl border p-3 text-start transition-colors ${
-                          guarded
-                            ? 'cursor-not-allowed border-stone-200 bg-stone-100/70 text-stone-400 opacity-65 dark:border-stone-800 dark:bg-stone-950/60'
-                            : active
-                            ? 'cursor-pointer border-stone-900 bg-stone-900 text-white dark:border-stone-100 dark:bg-stone-100 dark:text-stone-950'
-                            : 'cursor-pointer border-stone-200 bg-white text-stone-800 hover:bg-stone-50 dark:border-stone-800 dark:bg-stone-950 dark:text-stone-200'
+                        className={`flex cursor-pointer items-center justify-between gap-2 rounded-xl border p-3 text-start transition-colors ${
+                          active
+                            ? 'border-stone-900 bg-stone-900 text-white dark:border-stone-100 dark:bg-stone-100 dark:text-stone-950'
+                            : 'border-stone-200 bg-white text-stone-800 hover:bg-stone-50 dark:border-stone-800 dark:bg-stone-950 dark:text-stone-200'
                         }`}
                       >
                         <div>
@@ -2323,13 +2381,7 @@ export const StudioEditor: React.FC<StudioEditorProps> = ({
                               active ? 'opacity-80' : 'text-stone-500 dark:text-stone-400'
                             }`}
                           >
-                            {guarded
-                              ? isAr
-                                ? 'محمي لأن هذه السمة متحركة 3D بالفعل'
-                                : 'Guarded on kinetic 3D themes'
-                              : isAr
-                              ? opt.descAr
-                              : opt.descEn}
+                            {isAr ? opt.descAr : opt.descEn}
                           </p>
                         </div>
                         {active && <Check className="h-4 w-4 shrink-0" />}
@@ -2345,28 +2397,19 @@ export const StudioEditor: React.FC<StudioEditorProps> = ({
                   {isAr ? 'تفاعلات الماوس والتمرير' : 'Hover & Scroll Effects'}
                 </h3>
 
-                <label
-                  className={`flex items-center justify-between gap-3 rounded-xl border border-stone-200 bg-stone-50 p-3 dark:border-stone-800 dark:bg-stone-950 ${
-                    isKineticTheme ? 'cursor-not-allowed opacity-65' : 'cursor-pointer'
-                  }`}
-                >
+                <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-stone-200 bg-stone-50 p-3 dark:border-stone-800 dark:bg-stone-950">
                   <div>
                     <span className="block text-xs font-bold text-stone-900 dark:text-stone-100">
                       {isAr ? 'ميلان 3D مع حركة الماوس (Tilt)' : '3D Card Mouse Tilt'}
                     </span>
                     <span className="text-[11px] text-stone-500 dark:text-stone-400">
-                      {isKineticTheme
-                        ? isAr
-                          ? 'مغلق تلقائياً لأن السمة متحركة بالفعل.'
-                          : 'Locked to prevent double 3D on kinetic themes.'
-                        : isAr
-                        ? 'إمالة البطاقات بتتبع ناعم لحركة المؤشر.'
-                        : 'Interactive perspective tilt following mouse position.'}
+                      {isAr
+                        ? 'إمالة البطاقات بتتبع ناعم لحركة المؤشر على كل القوالب.'
+                        : 'Interactive perspective tilt following mouse position across all themes.'}
                     </span>
                   </div>
                   <input
                     type="checkbox"
-                    disabled={isKineticTheme}
                     checked={Boolean(config.tilt3D)}
                     onChange={(e) =>
                       onChange((prev) => ({ ...prev, tilt3D: e.target.checked }))
@@ -3195,6 +3238,203 @@ export const StudioEditor: React.FC<StudioEditorProps> = ({
                 </div>
               </div>
 
+              {/* CUSTOM COMMISSION BUILDER CONFIG */}
+              <div className="space-y-3 border-t border-stone-200 pt-4 dark:border-stone-800">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5">
+                    <Sparkles className="h-4 w-4 text-amber-600" />
+                    <h3 className="text-sm font-bold text-stone-900 dark:text-stone-50">
+                      {isAr ? 'بناء طلبات التنفيذ الخاصة' : 'Custom Commission Builder'}
+                    </h3>
+                  </div>
+                  {renderPublishPill(config.visibility.commissionSection, () =>
+                    onChange((prev) => ({
+                      ...prev,
+                      visibility: {
+                        ...prev.visibility,
+                        commissionSection: !prev.visibility.commissionSection,
+                      },
+                    }))
+                  )}
+                </div>
+
+                {config.visibility.commissionSection && (
+                  <div className="space-y-2.5 rounded-xl border border-stone-200 bg-stone-50 p-3 dark:border-stone-800 dark:bg-stone-950">
+                    <input
+                      type="text"
+                      value={config.commission?.sectionTitle || ''}
+                      onChange={(e) =>
+                        onChange((prev) => ({
+                          ...prev,
+                          commission: { ...prev.commission!, sectionTitle: e.target.value },
+                        }))
+                      }
+                      placeholder={isAr ? 'عنوان القسم' : 'Section Title'}
+                      className={`w-full ${inputBase}`}
+                    />
+                    <textarea
+                      rows={2}
+                      value={config.commission?.sectionSubtitle || ''}
+                      onChange={(e) =>
+                        onChange((prev) => ({
+                          ...prev,
+                          commission: { ...prev.commission!, sectionSubtitle: e.target.value },
+                        }))
+                      }
+                      placeholder={isAr ? 'وصف القسم' : 'Section Subtitle'}
+                      className={`w-full ${inputBase}`}
+                    />
+                    <div>
+                      <label className="mb-1 block text-[11px] font-semibold text-stone-600 dark:text-stone-400">
+                        {isAr ? 'الخامات المتاحة (افصل بفاصلة ،)' : 'Materials (comma separated)'}
+                      </label>
+                      <input
+                        type="text"
+                        value={(config.commission?.materials || []).join('، ')}
+                        onChange={(e) => {
+                          const list = e.target.value
+                            .split(/[،,]/)
+                            .map((s) => s.trim())
+                            .filter(Boolean);
+                          onChange((prev) => ({
+                            ...prev,
+                            commission: { ...prev.commission!, materials: list },
+                          }));
+                        }}
+                        className={`w-full ${inputBase}`}
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-[11px] font-semibold text-stone-600 dark:text-stone-400">
+                        {isAr ? 'المقاسات المتاحة (افصل بفاصلة ،)' : 'Dimensions (comma separated)'}
+                      </label>
+                      <input
+                        type="text"
+                        value={(config.commission?.dimensions || []).join('، ')}
+                        onChange={(e) => {
+                          const list = e.target.value
+                            .split(/[،,]/)
+                            .map((s) => s.trim())
+                            .filter(Boolean);
+                          onChange((prev) => ({
+                            ...prev,
+                            commission: { ...prev.commission!, dimensions: list },
+                          }));
+                        }}
+                        className={`w-full ${inputBase}`}
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-[11px] font-semibold text-stone-600 dark:text-stone-400">
+                        {isAr ? 'نطاقات الميزانية (افصل بفاصلة ،)' : 'Budget Tiers (comma separated)'}
+                      </label>
+                      <input
+                        type="text"
+                        value={(config.commission?.budgetRanges || []).join('، ')}
+                        onChange={(e) => {
+                          const list = e.target.value
+                            .split(/[،,]/)
+                            .map((s) => s.trim())
+                            .filter(Boolean);
+                          onChange((prev) => ({
+                            ...prev,
+                            commission: { ...prev.commission!, budgetRanges: list },
+                          }));
+                        }}
+                        className={`w-full ${inputBase}`}
+                      />
+                    </div>
+                    <input
+                      type="text"
+                      value={config.commission?.deliveryNote || ''}
+                      onChange={(e) =>
+                        onChange((prev) => ({
+                          ...prev,
+                          commission: { ...prev.commission!, deliveryNote: e.target.value },
+                        }))
+                      }
+                      placeholder={isAr ? 'ملاحظة مدة التنفيذ والشحن' : 'Turnaround & shipping note'}
+                      className={`w-full ${inputBase}`}
+                    />
+                  </div>
+                )}
+              </div>
+
+              {/* PRINT-TO-DIGITAL QR STUDIO CARD */}
+              <div className="space-y-3 border-t border-stone-200 pt-4 dark:border-stone-800">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5">
+                    <QrCode className="h-4 w-4 text-stone-700 dark:text-stone-300" />
+                    <h3 className="text-sm font-bold text-stone-900 dark:text-stone-50">
+                      {isAr ? 'كارت QR الرقمي للتغليف والمعارض' : 'Print-to-Digital QR Card'}
+                    </h3>
+                  </div>
+                  {renderPublishPill(config.visibility.qrSection, () =>
+                    onChange((prev) => ({
+                      ...prev,
+                      visibility: {
+                        ...prev.visibility,
+                        qrSection: !prev.visibility.qrSection,
+                      },
+                    }))
+                  )}
+                </div>
+
+                {config.visibility.qrSection && (
+                  <div className="space-y-2 rounded-xl border border-stone-200 bg-stone-50 p-3 dark:border-stone-800 dark:bg-stone-950">
+                    <input
+                      type="text"
+                      value={config.qrCard?.printTagLabel || ''}
+                      onChange={(e) =>
+                        onChange((prev) => ({
+                          ...prev,
+                          qrCard: { ...prev.qrCard!, printTagLabel: e.target.value },
+                        }))
+                      }
+                      placeholder={isAr ? 'وسم أعلى الكارت (مثال: شهادة أصالة)' : 'Top Tag Label'}
+                      className={`w-full ${inputBase}`}
+                    />
+                    <input
+                      type="text"
+                      value={config.qrCard?.cardHeadline || ''}
+                      onChange={(e) =>
+                        onChange((prev) => ({
+                          ...prev,
+                          qrCard: { ...prev.qrCard!, cardHeadline: e.target.value },
+                        }))
+                      }
+                      placeholder={isAr ? 'عنوان بطاقة الطباعة' : 'Card Headline'}
+                      className={`w-full ${inputBase}`}
+                    />
+                    <input
+                      type="text"
+                      value={config.qrCard?.careNote || ''}
+                      onChange={(e) =>
+                        onChange((prev) => ({
+                          ...prev,
+                          qrCard: { ...prev.qrCard!, careNote: e.target.value },
+                        }))
+                      }
+                      placeholder={isAr ? 'ملاحظة العناية أو التغليف' : 'Care note footer'}
+                      className={`w-full ${inputBase}`}
+                    />
+                    <input
+                      type="text"
+                      dir="ltr"
+                      value={config.qrCard?.targetUrl || ''}
+                      onChange={(e) =>
+                        onChange((prev) => ({
+                          ...prev,
+                          qrCard: { ...prev.qrCard!, targetUrl: e.target.value },
+                        }))
+                      }
+                      placeholder={isAr ? 'الرابط المخصص للـ QR (اختياري)' : 'Custom QR URL (optional)'}
+                      className={`w-full ${inputBase}`}
+                    />
+                  </div>
+                )}
+              </div>
+
               {/* DRAG & DROP GALLERY ITEMS & FEATURES */}
               <div className="space-y-3 border-t border-stone-200 pt-4 dark:border-stone-800">
                 <div className="flex items-center justify-between">
@@ -3682,7 +3922,57 @@ export const StudioEditor: React.FC<StudioEditorProps> = ({
             })}
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Draft vs. Published Live Workflow */}
+            {onPublishLive && (
+              <div className="flex items-center gap-1.5 border-e border-stone-200 pe-2.5 dark:border-stone-800">
+                <span className="text-[11px] font-medium text-stone-500 dark:text-stone-400">
+                  {publishedAt
+                    ? hasUnpublishedChanges
+                      ? isAr
+                        ? 'مسودة غير منشورة'
+                        : 'Modified Draft'
+                      : isAr
+                      ? 'متزامن مع المنشور'
+                      : 'Live Synced'
+                    : isAr
+                    ? 'مسودة أولية'
+                    : 'Draft'}
+                </span>
+                {hasUnpublishedChanges && onRevertToPublished && publishedAt && (
+                  <button
+                    type="button"
+                    onClick={onRevertToPublished}
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-stone-200 px-2.5 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-50 dark:border-stone-700 dark:text-stone-200 dark:hover:bg-stone-800"
+                  >
+                    <Undo2 className="h-3.5 w-3.5" />
+                    <span>{isAr ? 'تراجع للمنشور' : 'Revert'}</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  disabled={isPublishing}
+                  onClick={onPublishLive}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-bold text-white transition-colors hover:bg-emerald-800 disabled:opacity-60"
+                >
+                  <Check className="h-3.5 w-3.5" />
+                  <span>
+                    {isPublishing
+                      ? isAr
+                        ? 'جاري النشر...'
+                        : 'Publishing...'
+                      : publishedAt && !hasUnpublishedChanges
+                      ? isAr
+                        ? 'منشور للجمهور ✓'
+                        : 'Published ✓'
+                      : isAr
+                      ? 'نشر للجمهور'
+                      : 'Publish Live'}
+                  </span>
+                </button>
+              </div>
+            )}
+
             {/* Quick Page AR/EN & Light/Dark toggles right in Canvas Bar */}
             <button
               type="button"

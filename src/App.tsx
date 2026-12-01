@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ArrowRight, Sliders } from 'lucide-react';
 import { AnalyticsDashboard } from './components/AnalyticsDashboard';
 import { ExportModal } from './components/ExportModal';
@@ -27,6 +27,7 @@ import {
   toggleConfigLightDark,
 } from './data/themes';
 import {
+  Hero3DMode,
   MotionRevealStyle,
   PageConfig,
   StoreLayoutMode,
@@ -35,7 +36,12 @@ import {
   UiLanguage,
   UiThemeMode,
 } from './types/studio';
-import { trackAnalyticsEvent } from './utils/analytics';
+import {
+  fetchPublishedStorefront,
+  PublishedStorefrontRecord,
+  publishStorefrontToServer,
+  trackAnalyticsEvent,
+} from './utils/analytics';
 
 declare global {
   interface Window {
@@ -48,6 +54,7 @@ declare global {
 }
 
 const STORAGE_CONFIG_KEY = 'tiraz_studio_active_config_v2';
+const STORAGE_PUBLISHED_KEY = 'tiraz_studio_published_v1';
 const STORAGE_UI_LANG_KEY = 'store_lang';
 const STORAGE_UI_THEME_KEY = 'tiraz_ui_theme';
 
@@ -61,6 +68,7 @@ function mergeWithDefaults(raw: Partial<PageConfig>): PageConfig {
     cardRadius: typeof raw.cardRadius === 'number' ? raw.cardRadius : base.cardRadius ?? 14,
     gridGap: typeof raw.gridGap === 'number' ? raw.gridGap : base.gridGap ?? 24,
     motionStyle: raw.motionStyle || base.motionStyle || 'none',
+    hero3DMode: raw.hero3DMode || base.hero3DMode || 'auto',
     tilt3D: typeof raw.tilt3D === 'boolean' ? raw.tilt3D : base.tilt3D ?? false,
     shineEffect: typeof raw.shineEffect === 'boolean' ? raw.shineEffect : base.shineEffect ?? false,
     smoothScroll: typeof raw.smoothScroll === 'boolean' ? raw.smoothScroll : base.smoothScroll ?? true,
@@ -82,6 +90,10 @@ function mergeWithDefaults(raw: Partial<PageConfig>): PageConfig {
     heroMedia: { ...base.heroMedia, ...(raw.heroMedia || {}) },
     video: { ...base.video, ...(raw.video || {}) },
     visibility: { ...base.visibility, ...(raw.visibility || {}) },
+    commission: base.commission
+      ? { ...base.commission, ...(raw.commission || {}) }
+      : raw.commission,
+    qrCard: base.qrCard ? { ...base.qrCard, ...(raw.qrCard || {}) } : raw.qrCard,
   };
 }
 
@@ -110,6 +122,48 @@ export default function App() {
     }
     return THEME_PRESETS[0].config;
   });
+
+  const [publishedRecord, setPublishedRecord] = useState<PublishedStorefrontRecord | null>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_PUBLISHED_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved) as PublishedStorefrontRecord;
+        if (parsed?.config) {
+          return { ...parsed, config: mergeWithDefaults(parsed.config) };
+        }
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return null;
+  });
+  const [previewSource, setPreviewSource] = useState<'draft' | 'published'>('draft');
+  const [isPublishing, setIsPublishing] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    fetchPublishedStorefront().then((serverPub) => {
+      if (!active || !serverPub?.config) return;
+      const normalized: PublishedStorefrontRecord = {
+        ...serverPub,
+        config: mergeWithDefaults(serverPub.config),
+      };
+      setPublishedRecord(normalized);
+      try {
+        localStorage.setItem(STORAGE_PUBLISHED_KEY, JSON.stringify(normalized));
+      } catch {
+        // ignore storage errors
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const hasUnpublishedChanges = useMemo(() => {
+    if (!publishedRecord?.config) return true;
+    return JSON.stringify(config) !== JSON.stringify(publishedRecord.config);
+  }, [config, publishedRecord]);
 
   useEffect(() => {
     document.documentElement.setAttribute('lang', uiLang);
@@ -140,6 +194,7 @@ export default function App() {
       typography: config.typographyPersona || 'heritage',
       layout: config.storeLayout || 'grid',
       motion: config.motionStyle || 'none',
+      hero3DMode: config.hero3DMode || 'auto',
       tilt3D: config.tilt3D ?? false,
       shineEffect: config.shineEffect ?? false,
       smoothScroll: config.smoothScroll ?? true,
@@ -194,6 +249,10 @@ export default function App() {
             const motion = (parsed.motion || parsed.motionStyle) as MotionRevealStyle | undefined;
             if (motion && ['none', 'smooth-up', 'slide-sides', 'zoom-in', 'flip-3d'].includes(motion)) {
               next = { ...next, motionStyle: motion };
+            }
+            const h3d = parsed.hero3DMode as Hero3DMode | undefined;
+            if (h3d && ['auto', '3d', 'static'].includes(h3d)) {
+              next = { ...next, hero3DMode: h3d };
             }
             if (typeof parsed.tilt3D === 'boolean') {
               next = { ...next, tilt3D: parsed.tilt3D };
@@ -296,24 +355,96 @@ export default function App() {
     setConfig(next);
   };
 
+  const handlePublishLive = async () => {
+    setIsPublishing(true);
+    try {
+      const res = await publishStorefrontToServer({
+        brandName: config.brandName || config.themeId,
+        themeId: config.themeId,
+        config,
+      });
+      const record: PublishedStorefrontRecord =
+        res.ok && res.published
+          ? { ...res.published, config: mergeWithDefaults(res.published.config) }
+          : {
+              brandName: config.brandName || config.themeId,
+              themeId: config.themeId,
+              config: JSON.parse(JSON.stringify(config)) as PageConfig,
+              publishedAt: new Date().toISOString(),
+            };
+      setPublishedRecord(record);
+      try {
+        localStorage.setItem(STORAGE_PUBLISHED_KEY, JSON.stringify(record));
+      } catch {
+        // ignore quota errors
+      }
+    } finally {
+      setIsPublishing(false);
+    }
+  };
+
+  const handleRevertToPublished = () => {
+    if (!publishedRecord?.config) return;
+    setConfig(mergeWithDefaults(JSON.parse(JSON.stringify(publishedRecord.config))));
+  };
+
+  const previewConfig: PageConfig =
+    previewSource === 'published' && publishedRecord?.config
+      ? mergeWithDefaults(publishedRecord.config)
+      : config;
+
   const t = UI_COPY[uiLang];
 
   return (
     <>
       {activeTab === 'preview' ? (
         <div className="overscroll-x-none touch-pan-y relative min-h-screen overflow-x-clip">
-          <LandingRenderer config={config} />
+          <LandingRenderer config={previewConfig} />
 
           <RouhQuickPanel
             config={config}
             uiLang={uiLang}
-            onChange={(updater) => setConfig((prev) => updater(prev))}
+            onChange={(updater) => {
+              setPreviewSource('draft');
+              setConfig((prev) => updater(prev));
+            }}
             onResetTheme={handleResetTheme}
             onOpenExport={() => setExportOpen(true)}
+            publishedAt={publishedRecord?.publishedAt || null}
+            hasUnpublishedChanges={hasUnpublishedChanges}
+            onPublishLive={handlePublishLive}
+            onRevertToPublished={handleRevertToPublished}
+            isPublishing={isPublishing}
           />
 
-          {/* Subtle Floating Return Bar for Fullscreen Preview */}
-          <div className="fixed bottom-5 right-5 z-50 flex items-center gap-2 rounded-xl border border-stone-300 bg-white/95 p-1.5 shadow-xl backdrop-blur-md dark:border-stone-700 dark:bg-stone-900/95">
+          {/* Floating Return & Draft/Published Switch Bar for Fullscreen Preview */}
+          <div className="fixed bottom-5 right-5 z-50 flex flex-wrap items-center gap-2 rounded-xl border border-stone-300 bg-white/95 p-1.5 shadow-xl backdrop-blur-md dark:border-stone-700 dark:bg-stone-900/95">
+            {publishedRecord && (
+              <div className="flex items-center rounded-lg border border-stone-200 bg-stone-100 p-0.5 dark:border-stone-700 dark:bg-stone-950">
+                <button
+                  type="button"
+                  onClick={() => setPreviewSource('draft')}
+                  className={`cursor-pointer rounded-md px-2.5 py-1.5 text-[11px] font-bold transition-colors ${
+                    previewSource === 'draft'
+                      ? 'bg-white text-stone-900 shadow-xs dark:bg-stone-800 dark:text-stone-100'
+                      : 'text-stone-500 hover:text-stone-900 dark:text-stone-400'
+                  }`}
+                >
+                  {uiLang === 'ar' ? 'المسودة' : 'Draft'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPreviewSource('published')}
+                  className={`cursor-pointer rounded-md px-2.5 py-1.5 text-[11px] font-bold transition-colors ${
+                    previewSource === 'published'
+                      ? 'bg-emerald-700 text-white shadow-xs dark:bg-emerald-600'
+                      : 'text-stone-500 hover:text-stone-900 dark:text-stone-400'
+                  }`}
+                >
+                  {uiLang === 'ar' ? 'المنشور للجمهور' : 'Published Live'}
+                </button>
+              </div>
+            )}
             <button
               type="button"
               onClick={() => setActiveTab('studio')}
@@ -370,6 +501,11 @@ export default function App() {
               onChange={(updater) => setConfig((prev) => updater(prev))}
               onResetTheme={handleResetTheme}
               onOpenFullscreen={() => setActiveTab('preview')}
+              publishedAt={publishedRecord?.publishedAt || null}
+              hasUnpublishedChanges={hasUnpublishedChanges}
+              onPublishLive={handlePublishLive}
+              onRevertToPublished={handleRevertToPublished}
+              isPublishing={isPublishing}
             />
           )}
 

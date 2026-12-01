@@ -13,6 +13,7 @@ import {
   RefreshCw,
   Save,
   Send,
+  Sparkles,
   Trash2,
   Users,
   Webhook,
@@ -20,8 +21,11 @@ import {
 import { PageConfig, UiLanguage } from '../types/studio';
 import {
   AnalyticsSummary,
+  CommissionRecord,
+  deleteCommissionFromDb,
   deleteStoreConfigFromDb,
   fetchAnalyticsData,
+  fetchCommissionsData,
   fetchLeadsData,
   fetchStoreConfigs,
   fetchWebhookConfig,
@@ -47,6 +51,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
   const [loading, setLoading] = useState(true);
   const [analytics, setAnalytics] = useState<AnalyticsSummary | null>(null);
   const [leads, setLeads] = useState<LeadRecord[]>([]);
+  const [commissions, setCommissions] = useState<CommissionRecord[]>([]);
   const [savedConfigs, setSavedConfigs] = useState<StoreConfigRecord[]>([]);
   const [webhookUrl, setWebhookUrl] = useState('');
   const [webhookEnabled, setWebhookEnabled] = useState(false);
@@ -65,14 +70,16 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
 
   const loadAll = useCallback(async () => {
     setLoading(true);
-    const [anRes, leadsRes, configsRes, whRes] = await Promise.all([
+    const [anRes, leadsRes, commsRes, configsRes, whRes] = await Promise.all([
       fetchAnalyticsData(),
       fetchLeadsData(),
+      fetchCommissionsData(),
       fetchStoreConfigs(),
       fetchWebhookConfig(),
     ]);
     if (anRes) setAnalytics(anRes.analytics);
     setLeads(leadsRes);
+    setCommissions(commsRes);
     setSavedConfigs(configsRes);
     if (whRes) {
       setWebhookUrl(whRes.webhookUrl || '');
@@ -124,6 +131,14 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
     if (ok) {
       setSavedConfigs((prev) => prev.filter((c) => c.id !== id));
       flashBanner(isAr ? 'تم حذف النسخة المحفوظة' : 'Snapshot deleted');
+    }
+  };
+
+  const handleDeleteCommission = async (id: string) => {
+    const ok = await deleteCommissionFromDb(id);
+    if (ok) {
+      setCommissions((prev) => prev.filter((c) => c.id !== id));
+      flashBanner(isAr ? 'تم حذف طلب التفصيل' : 'Commission request removed');
     }
   };
 
@@ -190,6 +205,10 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
         return 'حجز عرض';
       case 'whatsapp_click':
         return 'نقر واتساب';
+      case 'commission_request':
+        return 'طلب عمل خاص';
+      case 'qr_download':
+        return 'تنزيل بطاقة QR';
       default:
         return type;
     }
@@ -246,7 +265,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
       )}
 
       {/* 1. Live Analytics KPI Grid */}
-      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
         {[
           {
             label: isAr ? 'مشاهدات المعاينة والصفحة' : 'Storefront Views',
@@ -257,6 +276,11 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
             label: isAr ? 'عملاء العروض المسجلين' : 'Captured Leads',
             value: leads.length,
             icon: Users,
+          },
+          {
+            label: isAr ? 'طلبات الأعمال الخاصة' : 'Custom Commissions',
+            value: commissions.length,
+            icon: Sparkles,
           },
           {
             label: isAr ? 'مرات تحميل ملفات PDF' : 'PDF Downloads',
@@ -638,6 +662,91 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
           </div>
         </section>
       </div>
+
+      {/* 4. Custom Commission Requests */}
+      <section className="rounded-2xl border border-stone-200 bg-white p-6 dark:border-stone-800 dark:bg-stone-900">
+        <div className="mb-4 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Sparkles className="h-4 w-4 text-amber-600" />
+            <div>
+              <h2 className="text-base font-bold text-stone-900 dark:text-stone-50">
+                {isAr
+                  ? 'طلبات التفصيل والأعمال الخاصة (Custom Commissions)'
+                  : 'Custom Commission Requests'}
+              </h2>
+              <p className="text-xs text-stone-500 dark:text-stone-400">
+                {isAr
+                  ? 'تفاصيل الخامات والمقاسات والميزانية المسجلة من نموذج الطلب الخاص.'
+                  : 'Bespoke material, dimensions, budget, and delivery dates submitted by clients.'}
+              </p>
+            </div>
+          </div>
+          <span className="rounded-md bg-stone-100 px-2.5 py-1 text-xs font-bold tabular-nums text-stone-700 dark:bg-stone-800 dark:text-stone-300">
+            {commissions.length}
+          </span>
+        </div>
+
+        {commissions.length === 0 ? (
+          <p className="rounded-xl border border-dashed border-stone-200 p-8 text-center text-xs text-stone-500 dark:border-stone-800 dark:text-stone-400">
+            {isAr
+              ? 'لا توجد طلبات أعمال خاصة مسجلة بعد — فعّل قسم «طلب عمل خاص» في المتجر لتلقي الطلبات هنا.'
+              : 'No commission requests yet — enable the Commission section in your storefront to capture requests.'}
+          </p>
+        ) : (
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            {commissions.map((item) => (
+              <div
+                key={item.id}
+                className="flex flex-col justify-between gap-3 rounded-xl border border-stone-200 bg-stone-50 p-4 dark:border-stone-800 dark:bg-stone-950"
+              >
+                <div className="space-y-2">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <p className="text-sm font-bold text-stone-900 dark:text-stone-100">
+                        {item.name}
+                      </p>
+                      <a
+                        href={`https://wa.me/${item.phone.replace(/[^\d]/g, '')}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        dir="ltr"
+                        className="mt-0.5 inline-flex items-center gap-1 font-mono text-xs text-emerald-700 hover:underline dark:text-emerald-400"
+                      >
+                        <span>{item.phone}</span>
+                        <ExternalLink className="h-3 w-3" />
+                      </a>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteCommission(item.id)}
+                      className="cursor-pointer rounded-lg p-1.5 text-stone-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/50"
+                      aria-label="Delete"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+
+                  <p className="text-xs font-semibold text-stone-700 dark:text-stone-300">
+                    {item.material} · {item.dimension} · {item.budget}
+                    {item.targetDate ? ` · ${item.targetDate}` : ''}
+                  </p>
+
+                  {item.notes && (
+                    <p className="rounded-lg border border-stone-200 bg-white px-3 py-2 text-xs leading-relaxed text-stone-700 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-300">
+                      {item.notes}
+                    </p>
+                  )}
+                </div>
+
+                <div className="flex items-center justify-between border-t border-stone-200 pt-2 text-[11px] text-stone-500 dark:border-stone-800 dark:text-stone-400">
+                  <span>{item.storeName}</span>
+                  <span>{formatDate(item.createdAt)}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
     </div>
   );
 };

@@ -58,7 +58,9 @@ export type SidebarIconName =
   | 'file'
   | 'gift'
   | 'link'
-  | 'user';
+  | 'user'
+  | 'qr'
+  | 'sparkles';
 
 export type ImagePlacement = 'behind' | 'foreground' | 'split' | 'hidden';
 export type VideoTriggerMode = 'click' | 'autoplay';
@@ -72,7 +74,9 @@ export type PageSectionKey =
   | 'video'
   | 'features'
   | 'gallery'
+  | 'commission'
   | 'downloads'
+  | 'qr'
   | 'pricing'
   | 'testimonials';
 export type OfferDisplayMode =
@@ -82,6 +86,7 @@ export type OfferDisplayMode =
   | 'inline-section';
 export type OfferMotionStyle = 'slide-rtl' | 'slide-ltr' | 'fade' | 'spotlight-pulse';
 export type MotionNature = 'static' | 'kinetic';
+export type Hero3DMode = 'auto' | '3d' | 'static';
 export type MotionRevealStyle = 'none' | 'smooth-up' | 'slide-sides' | 'zoom-in' | 'flip-3d';
 
 export interface NavLinkItem {
@@ -226,6 +231,25 @@ export interface VideoShowcaseConfig {
   hidePlatformChrome: boolean;
 }
 
+export interface QrStudioConfig {
+  sectionTitle: string;
+  cardHeadline: string;
+  cardSubtitle: string;
+  targetUrl: string;
+  careNote: string;
+  printTagLabel: string;
+}
+
+export interface CommissionConfig {
+  sectionTitle: string;
+  sectionSubtitle: string;
+  materials: string[];
+  dimensions: string[];
+  budgetRanges: string[];
+  deliveryNote: string;
+  submitLabel: string;
+}
+
 export interface SectionVisibility {
   topNav: boolean;
   topNavCta: boolean;
@@ -240,7 +264,9 @@ export interface SectionVisibility {
   featuresSection: boolean;
   artistStory: boolean;
   gallerySection: boolean;
+  commissionSection: boolean;
   downloadsSection: boolean;
+  qrSection: boolean;
   pricingSection: boolean;
   testimonialsSection: boolean;
   sidebarSearch: boolean;
@@ -255,6 +281,7 @@ export interface PageConfig {
   storeLayout: StoreLayoutMode;
   cardRadius: number;
   gridGap: number;
+  hero3DMode?: Hero3DMode;
   motionStyle: MotionRevealStyle;
   tilt3D: boolean;
   shineEffect: boolean;
@@ -315,8 +342,10 @@ export interface PageConfig {
   artistCustomLinks?: ArtistCustomLinkItem[];
   galleryTitle: string;
   gallery: GalleryItem[];
+  commission?: CommissionConfig;
   downloadsTitle: string;
   downloads: DownloadFileItem[];
+  qrCard?: QrStudioConfig;
   extraMedia: ExtraMediaLinkItem[];
   pricingTitle: string;
   pricing: PricingPlan[];

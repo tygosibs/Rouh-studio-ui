@@ -1,13 +1,23 @@
 {
   "storeConfigs": [],
   "leads": [],
+  "commissions": [],
+  "publishedStorefront": null,
   "analytics": {
     "pageViews": 0,
     "offerClaims": 0,
     "whatsappClicks": 0,
     "pdfDownloads": {},
     "couponCopies": {},
-    "recentEvents": []
+    "recentEvents": [
+      {
+        "id": "evt-1796162507513",
+        "type": "commission_request",
+        "label": "Test Client · Wood",
+        "meta": "30x40 · 1000-2000",
+        "timestamp": "2026-12-01T22:01:47.513Z"
+      }
+    ]
   },
   "webhook": {
     "webhookUrl": "",

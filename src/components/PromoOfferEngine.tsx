@@ -18,6 +18,7 @@ import {
   PageColors,
   PromoOfferItem,
 } from '../types/studio';
+import { submitOfferLead, trackAnalyticsEvent } from '../utils/analytics';
 
 interface PromoOfferEngineProps {
   mode: OfferDisplayMode;
@@ -31,6 +32,7 @@ interface PromoOfferEngineProps {
   headingFont: string;
   cardCorner: string;
   whatsappNumber: string;
+  storeName?: string;
   insidePreviewFrame?: boolean;
   renderSlot: 'top' | 'inline' | 'bottom' | 'modal';
 }
@@ -47,6 +49,7 @@ export const PromoOfferEngine: React.FC<PromoOfferEngineProps> = ({
   headingFont,
   cardCorner,
   whatsappNumber,
+  storeName,
   insidePreviewFrame = false,
   renderSlot,
 }) => {
@@ -115,6 +118,7 @@ export const PromoOfferEngine: React.FC<PromoOfferEngineProps> = ({
           : `Hi, I would like to claim the offer: ${offer.headline} (Code: ${offer.couponCode})`
       );
       if (num) {
+        trackAnalyticsEvent('whatsapp_click', offer.headline, offer.couponCode);
         window.open(`https://wa.me/${num}?text=${text}`, '_blank', 'noopener,noreferrer');
         return;
       }
@@ -135,6 +139,7 @@ export const PromoOfferEngine: React.FC<PromoOfferEngineProps> = ({
     try {
       await navigator.clipboard.writeText(code);
       setCopiedCode(true);
+      trackAnalyticsEvent('coupon_copy', code);
       window.setTimeout(() => setCopiedCode(false), 1800);
     } catch {
       // ignore clipboard errors
@@ -251,6 +256,14 @@ export const PromoOfferEngine: React.FC<PromoOfferEngineProps> = ({
               onSubmit={(e) => {
                 e.preventDefault();
                 setClaimSuccess(true);
+                void submitOfferLead({
+                  storeName: storeName || 'Tiraz Studio',
+                  offerId: claimOffer.id,
+                  offerHeadline: claimOffer.headline,
+                  couponCode: claimOffer.couponCode,
+                  name: visitorName.trim(),
+                  phone: visitorPhone.trim(),
+                });
               }}
             >
               <p className="text-xs leading-relaxed" style={{ color: colors.mutedText }}>

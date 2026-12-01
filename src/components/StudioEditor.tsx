@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+  Anchor,
   ArrowDown,
   ArrowUp,
   Check,
@@ -18,16 +19,20 @@ import {
   Plus,
   RotateCcw,
   Share2,
+  ShieldCheck,
   Smartphone,
   Sun,
   Tablet,
   Trash2,
   Upload,
+  Waves,
+  Zap,
 } from 'lucide-react';
 import { ALL_AR_FONTS, ALL_EN_FONTS, TYPOGRAPHY_PERSONAS } from '../data/i18n';
 import {
   applyTypographyPersona,
   GENERATED_IMAGES,
+  getThemeMotionNature,
   SAMPLE_VIDEO_PRESETS,
   SIDEBAR_STYLES,
   STORE_LAYOUT_MODES,
@@ -38,6 +43,7 @@ import {
 import { ColorLibrariesStudio } from './ColorLibrariesStudio';
 import {
   ImagePlacement,
+  MotionRevealStyle,
   OfferDisplayMode,
   OfferMotionStyle,
   PageColors,
@@ -58,7 +64,7 @@ import {
 import { parseSmartVideoUrl } from '../utils/videoParser';
 import { LandingRenderer } from './LandingRenderer';
 
-type StudioSection = 'brand' | 'media' | 'video' | 'offers' | 'colors' | 'sections' | 'social';
+type StudioSection = 'brand' | 'media' | 'video' | 'offers' | 'colors' | 'motion' | 'sections' | 'social';
 
 interface StudioEditorProps {
   config: PageConfig;
@@ -115,6 +121,8 @@ export const StudioEditor: React.FC<StudioEditorProps> = ({
   const [viewport, setViewport] = useState<ViewportSize>('desktop');
   const [savedNotice, setSavedNotice] = useState(false);
   const [dragState, setDragState] = useState<{ listKey: string; index: number } | null>(null);
+  const themeNature = getThemeMotionNature(config.themeId);
+  const isKineticTheme = themeNature === 'kinetic';
 
   const sectionLabels: Record<PageSectionKey, string> = {
     offers: isAr ? 'العروض الترويجية التفاعلية' : 'Interactive Promo Offers',
@@ -136,6 +144,7 @@ export const StudioEditor: React.FC<StudioEditorProps> = ({
     { id: 'video', label: isAr ? 'الفيديو الذكي' : 'Smart Video', icon: Film },
     { id: 'offers', label: isAr ? 'العروض التفاعلية' : 'Promo Offers', icon: Gift },
     { id: 'colors', label: isAr ? 'الألوان والأحجام' : 'Colors & Type', icon: Palette },
+    { id: 'motion', label: isAr ? 'الحركات والماركي' : 'Motion & 3D', icon: Zap },
     { id: 'sections', label: isAr ? 'PDF والترتيب' : 'Order & PDFs', icon: Eye },
     { id: 'social', label: isAr ? 'التواصل' : 'Social & WA', icon: Share2 },
   ];
@@ -2111,7 +2120,281 @@ export const StudioEditor: React.FC<StudioEditorProps> = ({
             </div>
           )}
 
-          {/* 5. VISIBILITY, LAYOUTS & CONTENT */}
+          {/* 5. MOTION ENGINE, 3D & MARQUEE */}
+          {activeSection === 'motion' && (
+            <div className="space-y-5">
+              {/* Static vs Kinetic Nature Banner */}
+              <div
+                className={`rounded-xl border p-3.5 ${
+                  isKineticTheme
+                    ? 'border-amber-300 bg-amber-50 text-amber-950 dark:border-amber-800/70 dark:bg-amber-950/40 dark:text-amber-200'
+                    : 'border-emerald-300 bg-emerald-50 text-emerald-950 dark:border-emerald-800/60 dark:bg-emerald-950/30 dark:text-emerald-200'
+                }`}
+              >
+                <div className="flex items-center gap-2 text-xs font-bold">
+                  {isKineticTheme ? (
+                    <ShieldCheck className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                  ) : (
+                    <Anchor className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                  )}
+                  <span>
+                    {isKineticTheme
+                      ? isAr
+                        ? 'تصميم متحرك بطبيعته · محمي من التكديس المفرط'
+                        : 'Kinetic Theme · Over-Animation Guard Active'
+                      : isAr
+                      ? 'تصميم ثابت بطبيعته · جميع الحركات متاحة بحرية'
+                      : 'Static Theme · Full Motion Engine Unlocked'}
+                  </span>
+                </div>
+                <p className="mt-1.5 text-[11px] leading-relaxed opacity-90">
+                  {isKineticTheme
+                    ? isAr
+                      ? 'المتحرك لا نحركه زيادة: لأن هذا القالب مبني بحركات 3D تفاعلية أصلية، تم تقنين تأثيرات الميلان الإضافية والـ 3D Flip لمنع التضارب البصري.'
+                      : 'Already-kinetic themes include built-in 3D motion, so heavy extra 3D tilt/flip stacking is disabled automatically.'
+                    : isAr
+                    ? 'يمكنك إضافة حركات الظهور عند التمرير، ميلان البطاقات ثلاثي الأبعاد، اللمعة الضوئية، أو الشريط الإخباري اللانهائي على هذا التصميم الثابت.'
+                    : 'Add scroll reveals, 3D card mouse tilt, luxury shine hover, smooth scrolling, and a running marquee freely.'}
+                </p>
+                {isKineticTheme && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onChange((prev) => ({
+                        ...prev,
+                        motionStyle: 'none',
+                        tilt3D: false,
+                        shineEffect: false,
+                      }))
+                    }
+                    className="mt-2.5 inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-amber-900/10 px-3 py-1.5 text-[11px] font-bold hover:bg-amber-900/20 dark:bg-amber-300/15"
+                  >
+                    <Anchor className="h-3.5 w-3.5" />
+                    <span>{isAr ? 'تهدئة وإيقاف الحركات الإضافية' : 'Calm Extra Motion'}</span>
+                  </button>
+                )}
+              </div>
+
+              {/* Scroll Reveal Style Selector */}
+              <div className="space-y-2.5">
+                <h3 className="text-sm font-bold text-stone-900 dark:text-stone-50">
+                  {isAr ? 'حركات ظهور العناصر أثناء التمرير (AOS / GSAP)' : 'Scroll Reveal Mode'}
+                </h3>
+                <div className="grid grid-cols-1 gap-2">
+                  {(
+                    [
+                      {
+                        id: 'none',
+                        titleAr: 'ثابت بدون حركة تمرير',
+                        titleEn: 'Static (No Reveal)',
+                        descAr: 'عرض مباشر وهادئ لكل الأقسام.',
+                        descEn: 'Instant calm visibility.',
+                      },
+                      {
+                        id: 'smooth-up',
+                        titleAr: 'انزلاق ناعم للأعلى (Smooth Fade Up)',
+                        titleEn: 'Smooth Fade Up',
+                        descAr: 'ترتفع البطاقات والأقسام بسلاسة أثناء النزول.',
+                        descEn: 'Smooth vertical float as elements enter viewport.',
+                      },
+                      {
+                        id: 'slide-sides',
+                        titleAr: 'دخول متبادل من الجانبين (Side Slide)',
+                        titleEn: 'Alternating Side Slide',
+                        descAr: 'تحرك متناوب من اليمين واليسار.',
+                        descEn: 'Alternating horizontal glide.',
+                      },
+                      {
+                        id: 'zoom-in',
+                        titleAr: 'تقريب سينمائي للعدسة (Camera Zoom)',
+                        titleEn: 'Camera Zoom Reveal',
+                        descAr: 'تكبير ناعم يسلط الضوء على تفاصيل القطع.',
+                        descEn: 'Subtle camera zoom into place.',
+                      },
+                      {
+                        id: 'flip-3d',
+                        titleAr: 'انقلاب منظور 3D (3D Flip)',
+                        titleEn: '3D Perspective Flip',
+                        descAr: 'عمق ثلاثي الأبعاد للسمات الثابتة فقط.',
+                        descEn: '3D tilt reveal (static themes only).',
+                      },
+                    ] as {
+                      id: MotionRevealStyle;
+                      titleAr: string;
+                      titleEn: string;
+                      descAr: string;
+                      descEn: string;
+                    }[]
+                  ).map((opt) => {
+                    const active = (config.motionStyle || 'none') === opt.id;
+                    const guarded = isKineticTheme && opt.id === 'flip-3d';
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        disabled={guarded}
+                        onClick={() =>
+                          onChange((prev) => ({ ...prev, motionStyle: opt.id }))
+                        }
+                        className={`flex items-center justify-between gap-2 rounded-xl border p-3 text-start transition-colors ${
+                          guarded
+                            ? 'cursor-not-allowed border-stone-200 bg-stone-100/70 text-stone-400 opacity-65 dark:border-stone-800 dark:bg-stone-950/60'
+                            : active
+                            ? 'cursor-pointer border-stone-900 bg-stone-900 text-white dark:border-stone-100 dark:bg-stone-100 dark:text-stone-950'
+                            : 'cursor-pointer border-stone-200 bg-white text-stone-800 hover:bg-stone-50 dark:border-stone-800 dark:bg-stone-950 dark:text-stone-200'
+                        }`}
+                      >
+                        <div>
+                          <div className="text-xs font-bold">
+                            {isAr ? opt.titleAr : opt.titleEn}
+                          </div>
+                          <p
+                            className={`mt-0.5 text-[11px] ${
+                              active ? 'opacity-80' : 'text-stone-500 dark:text-stone-400'
+                            }`}
+                          >
+                            {guarded
+                              ? isAr
+                                ? 'محمي لأن هذه السمة متحركة 3D بالفعل'
+                                : 'Guarded on kinetic 3D themes'
+                              : isAr
+                              ? opt.descAr
+                              : opt.descEn}
+                          </p>
+                        </div>
+                        {active && <Check className="h-4 w-4 shrink-0" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Hover 3D Tilt, Shine & Smooth Scroll */}
+              <div className="space-y-2.5 border-t border-stone-200 pt-4 dark:border-stone-800">
+                <h3 className="text-sm font-bold text-stone-900 dark:text-stone-50">
+                  {isAr ? 'تفاعلات الماوس والتمرير' : 'Hover & Scroll Effects'}
+                </h3>
+
+                <label
+                  className={`flex items-center justify-between gap-3 rounded-xl border border-stone-200 bg-stone-50 p-3 dark:border-stone-800 dark:bg-stone-950 ${
+                    isKineticTheme ? 'cursor-not-allowed opacity-65' : 'cursor-pointer'
+                  }`}
+                >
+                  <div>
+                    <span className="block text-xs font-bold text-stone-900 dark:text-stone-100">
+                      {isAr ? 'ميلان 3D مع حركة الماوس (Tilt)' : '3D Card Mouse Tilt'}
+                    </span>
+                    <span className="text-[11px] text-stone-500 dark:text-stone-400">
+                      {isKineticTheme
+                        ? isAr
+                          ? 'مغلق تلقائياً لأن السمة متحركة بالفعل.'
+                          : 'Locked to prevent double 3D on kinetic themes.'
+                        : isAr
+                        ? 'إمالة البطاقات بتتبع ناعم لحركة المؤشر.'
+                        : 'Interactive perspective tilt following mouse position.'}
+                    </span>
+                  </div>
+                  <input
+                    type="checkbox"
+                    disabled={isKineticTheme}
+                    checked={Boolean(config.tilt3D)}
+                    onChange={(e) =>
+                      onChange((prev) => ({ ...prev, tilt3D: e.target.checked }))
+                    }
+                    className="h-4 w-4 accent-stone-900"
+                  />
+                </label>
+
+                <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-stone-200 bg-stone-50 p-3 dark:border-stone-800 dark:bg-stone-950">
+                  <div>
+                    <span className="block text-xs font-bold text-stone-900 dark:text-stone-100">
+                      {isAr ? 'لمعة ضوئية وتكبير الصور عند التحويم' : 'Luxury Image Zoom & Light Shine'}
+                    </span>
+                    <span className="text-[11px] text-stone-500 dark:text-stone-400">
+                      {isAr
+                        ? 'مرور شعاع ضوئي ناعم مع تكبير هادئ للصورة.'
+                        : 'Subtle diagonal light sweep and image zoom on hover.'}
+                    </span>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={Boolean(config.shineEffect)}
+                    onChange={(e) =>
+                      onChange((prev) => ({ ...prev, shineEffect: e.target.checked }))
+                    }
+                    className="h-4 w-4 accent-stone-900"
+                  />
+                </label>
+
+                <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-stone-200 bg-stone-50 p-3 dark:border-stone-800 dark:bg-stone-950">
+                  <div>
+                    <div className="flex items-center gap-1.5 text-xs font-bold text-stone-900 dark:text-stone-100">
+                      <Waves className="h-3.5 w-3.5" />
+                      <span>{isAr ? 'التمرير الحريري الناعم (Smooth Scroll)' : 'Smooth Silk Scroll'}</span>
+                    </div>
+                    <span className="text-[11px] text-stone-500 dark:text-stone-400">
+                      {isAr
+                        ? 'تمرير انسيابي عند الانتقال بين أقسام الصفحة.'
+                        : 'Smooth scrolling when navigating anchors.'}
+                    </span>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={config.smoothScroll !== false}
+                    onChange={(e) =>
+                      onChange((prev) => ({ ...prev, smoothScroll: e.target.checked }))
+                    }
+                    className="h-4 w-4 accent-stone-900"
+                  />
+                </label>
+              </div>
+
+              {/* Infinite Running Top Marquee */}
+              <div className="space-y-3 border-t border-stone-200 pt-4 dark:border-stone-800">
+                <label className="flex cursor-pointer items-center justify-between gap-3">
+                  <div>
+                    <span className="block text-sm font-bold text-stone-900 dark:text-stone-50">
+                      {isAr ? 'شريط الأخبار المتحرك اللانهائي (Marquee)' : 'Infinite Top Marquee Bar'}
+                    </span>
+                    <span className="text-[11px] text-stone-500 dark:text-stone-400">
+                      {isAr
+                        ? 'شريط متحرك مستمر أعلى المتجر يعرض التنبيهات والعروض.'
+                        : 'Continuous scrolling announcement strip above navbar.'}
+                    </span>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={Boolean(config.marqueeEnabled)}
+                    onChange={(e) =>
+                      onChange((prev) => ({ ...prev, marqueeEnabled: e.target.checked }))
+                    }
+                    className="h-4 w-4 accent-stone-900"
+                  />
+                </label>
+
+                {config.marqueeEnabled && (
+                  <div className="space-y-2">
+                    <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300">
+                      {isAr ? 'نص الشريط المتحرك' : 'Marquee Message'}
+                    </label>
+                    <input
+                      type="text"
+                      value={config.marqueeText || ''}
+                      onChange={(e) =>
+                        onChange((prev) => ({ ...prev, marqueeText: e.target.value }))
+                      }
+                      placeholder={
+                        isAr ? '✨ شحن مجاني للطلبات فوق ١٥٠٠ ج.م...' : '✨ Free insured shipping...'
+                      }
+                      className={`w-full ${inputBase}`}
+                    />
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* 6. VISIBILITY, LAYOUTS & CONTENT */}
           {activeSection === 'sections' && (
             <div className="space-y-6">
               {/* 4 Store Gallery Layouts & Card Radius */}

@@ -508,6 +508,129 @@
 .rouh-motion-fade { animation: rouhFadeZoom 0.34s ease-out; }
 .rouh-motion-pulse { animation: rouhSpotlightPulse 2.4s infinite; }
 
+/* =========================================================
+   Rouh Motion Engine (Marquee, Luxury Shine/Zoom & Scroll Reveal)
+   ========================================================= */
+.rouh-marquee-wrapper {
+  overflow: hidden;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  padding: 10px 0;
+  position: relative;
+  z-index: 35;
+}
+
+.rouh-marquee-content {
+  display: inline-flex;
+  align-items: center;
+  gap: 32px;
+  min-width: 200%;
+  font-size: 0.85rem;
+  font-weight: 700;
+  animation: rouhMarqueeRtl 22s linear infinite;
+}
+
+.rouh-marquee-wrapper:hover .rouh-marquee-content {
+  animation-play-state: paused;
+}
+
+@keyframes rouhMarqueeRtl {
+  0% { transform: translateX(0%); }
+  100% { transform: translateX(50%); }
+}
+
+[dir="ltr"] .rouh-marquee-content {
+  animation-name: rouhMarqueeLtr;
+}
+
+@keyframes rouhMarqueeLtr {
+  0% { transform: translateX(0%); }
+  100% { transform: translateX(-50%); }
+}
+
+.tiraz-canvas .product-card,
+.tiraz-canvas .rouh-gallery-card {
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.5s ease;
+  will-change: transform;
+}
+
+.tiraz-canvas[data-shine="on"] .product-card img,
+.tiraz-canvas[data-shine="on"] .rouh-gallery-card img {
+  transition: transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.tiraz-canvas[data-shine="on"] .product-card:hover img,
+.tiraz-canvas[data-shine="on"] .rouh-gallery-card:hover img {
+  transform: scale(1.07);
+}
+
+.tiraz-canvas[data-shine="on"] .product-card::after,
+.tiraz-canvas[data-shine="on"] .rouh-gallery-card::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 50%;
+  height: 100%;
+  background: linear-gradient(to right, transparent, rgba(255, 255, 255, 0.25), transparent);
+  transform: skewX(-25deg);
+  transition: left 0.7s ease;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.tiraz-canvas[data-shine="on"] .product-card:hover::after,
+.tiraz-canvas[data-shine="on"] .rouh-gallery-card:hover::after {
+  left: 150%;
+}
+
+.tiraz-canvas[data-motion="smooth-up"] .rouh-reveal,
+.tiraz-canvas[data-motion="slide-sides"] .rouh-reveal,
+.tiraz-canvas[data-motion="zoom-in"] .rouh-reveal,
+.tiraz-canvas[data-motion="flip-3d"] .rouh-reveal {
+  opacity: 0;
+  transition: opacity 0.85s cubic-bezier(0.16, 1, 0.3, 1),
+              transform 0.85s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.tiraz-canvas[data-motion="smooth-up"] .rouh-reveal {
+  transform: translateY(40px);
+}
+.tiraz-canvas[data-motion="smooth-up"] .rouh-reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.tiraz-canvas[data-motion="slide-sides"] .rouh-reveal:nth-child(odd) {
+  transform: translateX(44px);
+}
+.tiraz-canvas[data-motion="slide-sides"] .rouh-reveal:nth-child(even) {
+  transform: translateX(-44px);
+}
+.tiraz-canvas[data-motion="slide-sides"] .rouh-reveal.is-visible {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+.tiraz-canvas[data-motion="zoom-in"] .rouh-reveal {
+  transform: scale(0.9);
+}
+.tiraz-canvas[data-motion="zoom-in"] .rouh-reveal.is-visible {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.tiraz-canvas[data-motion="flip-3d"] .rouh-reveal {
+  transform: perspective(800px) rotateX(12deg) translateY(24px);
+}
+.tiraz-canvas[data-motion="flip-3d"] .rouh-reveal.is-visible {
+  opacity: 1;
+  transform: perspective(800px) rotateX(0deg) translateY(0);
+}
+
 .tiraz-canvas[dir="rtl"] {
   font-family: var(--canvas-ar-body, var(--font-ar-body));
 }

@@ -3,7 +3,7 @@ import { Download, Languages, Moon, Sun } from 'lucide-react';
 import { UI_COPY } from '../data/i18n';
 import { UiLanguage, UiThemeMode } from '../types/studio';
 
-export type WorkspaceTab = 'store' | 'studio' | 'suggestions' | 'preview';
+export type WorkspaceTab = 'store' | 'studio' | 'suggestions' | 'analytics' | 'preview';
 
 interface TopBarProps {
   activeTab: WorkspaceTab;
@@ -30,6 +30,7 @@ export const TopBar: React.FC<TopBarProps> = ({
     { id: 'store', label: t.navStore },
     { id: 'studio', label: t.navStudio },
     { id: 'suggestions', label: t.navSuggestions },
+    { id: 'analytics', label: t.navAnalytics },
     { id: 'preview', label: t.navPreview },
   ];
 

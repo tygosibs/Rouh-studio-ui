@@ -1,8 +1,10 @@
 import React, { useMemo, useState } from 'react';
 import {
+  Anchor,
   Check,
   Code2,
   Copy,
+  Database,
   Download,
   Globe,
   LayoutGrid,
@@ -10,10 +12,13 @@ import {
   Palette,
   RotateCcw,
   Search,
+  ShieldCheck,
   SlidersHorizontal,
   Sparkles,
   Type,
+  Waves,
   X,
+  Zap,
 } from 'lucide-react';
 import { TYPOGRAPHY_PERSONAS } from '../data/i18n';
 import {
@@ -25,18 +30,21 @@ import {
 } from '../data/colorLibraries';
 import {
   applyTypographyPersona,
+  getThemeMotionNature,
   STORE_LAYOUT_MODES,
   switchConfigLanguage,
 } from '../data/themes';
 import {
+  MotionRevealStyle,
   OfferDisplayMode,
   PageConfig,
   StoreLayoutMode,
   TypographyPersona,
   UiLanguage,
 } from '../types/studio';
+import { saveStoreConfigToDb } from '../utils/analytics';
 
-type DrawerTab = 'layouts' | 'themes' | 'typography' | 'tuning';
+type DrawerTab = 'layouts' | 'themes' | 'typography' | 'motion' | 'tuning';
 
 interface RouhQuickPanelProps {
   config: PageConfig;
@@ -139,9 +147,12 @@ export const RouhQuickPanel: React.FC<RouhQuickPanelProps> = ({
   const [paletteQuery, setPaletteQuery] = useState('');
   const [jsonModalOpen, setJsonModalOpen] = useState(false);
   const [copiedJson, setCopiedJson] = useState(false);
+  const [savingDb, setSavingDb] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
   const isAr = uiLang === 'ar';
+  const themeNature = getThemeMotionNature(config.themeId);
+  const isKineticTheme = themeNature === 'kinetic';
 
   const triggerToast = (msg: string) => {
     setToastMsg(msg);
@@ -167,6 +178,7 @@ export const RouhQuickPanel: React.FC<RouhQuickPanelProps> = ({
     const payload = {
       studio: 'Rouh Control Studio',
       themeId: config.themeId,
+      motionNature: themeNature,
       rouhThemeId: config.rouhThemeId,
       storeLayout: config.storeLayout,
       language: config.language,
@@ -177,6 +189,14 @@ export const RouhQuickPanel: React.FC<RouhQuickPanelProps> = ({
         arBodyFont: config.arBodyFont,
         enHeadingFont: config.enHeadingFont,
         enBodyFont: config.enBodyFont,
+      },
+      motion: {
+        motionStyle: config.motionStyle || 'none',
+        tilt3D: Boolean(config.tilt3D),
+        shineEffect: Boolean(config.shineEffect),
+        smoothScroll: config.smoothScroll !== false,
+        marqueeEnabled: Boolean(config.marqueeEnabled),
+        marqueeText: config.marqueeText || '',
       },
       fineTuning: {
         cardRadiusPx: config.cardRadius ?? 14,
@@ -191,7 +211,7 @@ export const RouhQuickPanel: React.FC<RouhQuickPanelProps> = ({
       fullConfig: config,
     };
     return JSON.stringify(payload, null, 2);
-  }, [config]);
+  }, [config, themeNature]);
 
   const handleCopyJson = async () => {
     try {
@@ -222,6 +242,25 @@ export const RouhQuickPanel: React.FC<RouhQuickPanelProps> = ({
     );
   };
 
+  const handleSaveToServerDb = async () => {
+    setSavingDb(true);
+    const saved = await saveStoreConfigToDb({
+      brandName: config.brandName,
+      themeId: config.themeId,
+      config,
+    });
+    setSavingDb(false);
+    if (saved) {
+      triggerToast(
+        isAr ? 'تم حفظ الإعدادات في قاعدة بيانات السيرفر بنجاح' : 'Saved configuration to Server DB'
+      );
+    } else {
+      triggerToast(
+        isAr ? 'تعذر الحفظ في قاعدة البيانات حالياً' : 'Could not save to Server DB'
+      );
+    }
+  };
+
   const tabs: { id: DrawerTab; label: string; icon: React.ReactNode }[] = [
     {
       id: 'layouts',
@@ -237,6 +276,11 @@ export const RouhQuickPanel: React.FC<RouhQuickPanelProps> = ({
       id: 'typography',
       label: isAr ? 'الخطوط' : 'Type',
       icon: <Type className="h-3.5 w-3.5" />,
+    },
+    {
+      id: 'motion',
+      label: isAr ? 'الحركات' : 'Motion',
+      icon: <Zap className="h-3.5 w-3.5" />,
     },
     {
       id: 'tuning',
@@ -272,12 +316,12 @@ export const RouhQuickPanel: React.FC<RouhQuickPanelProps> = ({
         aria-hidden="true"
       />
 
-      {/* Scoped Floating Customizer Drawer (380px) */}
+      {/* Scoped Floating Customizer Drawer (400px) */}
       <aside
         dir={uiLang === 'ar' ? 'rtl' : 'ltr'}
         aria-label={isAr ? 'استوديو روح التحكم' : 'Rouh Control Studio'}
-        className={`rouh-studio-drawer overscroll-contain touch-pan-y fixed inset-y-3 left-3 z-[60] flex w-[380px] max-w-[calc(100vw-1.5rem)] flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white text-stone-900 shadow-2xl transition-all duration-300 ease-out dark:border-stone-800 dark:bg-stone-950 dark:text-stone-100 ${
-          open ? 'translate-x-0 opacity-100' : '-translate-x-[420px] opacity-0 pointer-events-none'
+        className={`rouh-studio-drawer overscroll-contain touch-pan-y fixed inset-y-3 left-3 z-[60] flex w-[400px] max-w-[calc(100vw-1.5rem)] flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white text-stone-900 shadow-2xl transition-all duration-300 ease-out dark:border-stone-800 dark:bg-stone-950 dark:text-stone-100 ${
+          open ? 'translate-x-0 opacity-100' : '-translate-x-[440px] opacity-0 pointer-events-none'
         }`}
       >
         {/* Header */}
@@ -305,8 +349,8 @@ export const RouhQuickPanel: React.FC<RouhQuickPanelProps> = ({
           </button>
         </div>
 
-        {/* 4 Icon Tabs */}
-        <div className="grid grid-cols-4 gap-1 border-b border-stone-200 bg-stone-100/70 p-1.5 dark:border-stone-800 dark:bg-stone-900/50">
+        {/* 5 Icon Tabs */}
+        <div className="grid grid-cols-5 gap-1 border-b border-stone-200 bg-stone-100/70 p-1.5 dark:border-stone-800 dark:bg-stone-900/50">
           {tabs.map((tab) => {
             const active = activeTab === tab.id;
             return (
@@ -641,7 +685,378 @@ export const RouhQuickPanel: React.FC<RouhQuickPanelProps> = ({
             </div>
           )}
 
-          {/* TAB 4: FINE-TUNING */}
+          {/* TAB 4: MOTION & 3D ENGINE */}
+          {activeTab === 'motion' && (
+            <div className="space-y-4">
+              {/* Static vs Kinetic Guard Banner */}
+              <div
+                className={`rounded-xl border p-3 ${
+                  isKineticTheme
+                    ? 'border-amber-300/80 bg-amber-50/90 text-amber-950 dark:border-amber-800/70 dark:bg-amber-950/40 dark:text-amber-200'
+                    : 'border-emerald-300/80 bg-emerald-50/80 text-emerald-950 dark:border-emerald-800/60 dark:bg-emerald-950/30 dark:text-emerald-200'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 font-bold">
+                    {isKineticTheme ? (
+                      <ShieldCheck className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                    ) : (
+                      <Anchor className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                    )}
+                    <span className="text-[11px]">
+                      {isKineticTheme
+                        ? isAr
+                          ? 'سمة متحركة · حماية تلقائية من الحركة الزائدة'
+                          : 'Kinetic Theme · Over-Motion Guard Active'
+                        : isAr
+                        ? 'سمة ثابتة · الحركات متاحة بحرية كاملة'
+                        : 'Static Theme · Full Motion Controls Unlocked'}
+                    </span>
+                  </div>
+                </div>
+                <p className="mt-1 text-[10px] leading-relaxed opacity-90">
+                  {isKineticTheme
+                    ? isAr
+                      ? 'هذه السمة تحتوي بالفعل على تأثيرات تفاعلية أصلية، لذا يمنع النظام تكديس 3D مزدوج عليها حفاظاً على النعومة والوضوح.'
+                      : 'This theme already includes native kinetic physics, so heavy 3D stacking is automatically guarded.'
+                    : isAr
+                    ? 'هذه السمة هادئة وثابتة بطبيعتها؛ يمكنك تفعيل حركات التمرير، ميلان 3D، اللمعان، والشريط المتحرك بحرية.'
+                    : 'This theme has a calm static foundation; add scroll reveals, 3D tilt, shine, or marquee freely.'}
+                </p>
+                {isKineticTheme && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onChange((prev) => ({
+                        ...prev,
+                        motionStyle: 'none',
+                        tilt3D: false,
+                        shineEffect: false,
+                      }))
+                    }
+                    className="mt-2 inline-flex cursor-pointer items-center gap-1 rounded-lg bg-amber-900/10 px-2.5 py-1 text-[10px] font-bold hover:bg-amber-900/20 dark:bg-amber-300/15"
+                  >
+                    <Anchor className="h-3 w-3" />
+                    <span>{isAr ? 'تهدئة وتثبيت كل الحركات الإضافية' : 'Calm Extra Animations'}</span>
+                  </button>
+                )}
+              </div>
+
+              {/* Scroll Reveal Style Selector */}
+              <div className="space-y-2">
+                <h3 className="text-xs font-bold text-stone-900 dark:text-stone-100">
+                  {isAr ? 'حركة ظهور العناصر مع التمرير (AOS / GSAP)' : 'Scroll Reveal Animation'}
+                </h3>
+                <div className="space-y-1.5">
+                  {(
+                    [
+                      {
+                        id: 'none',
+                        titleAr: 'ثابت بدون حركة تمرير',
+                        titleEn: 'Static (No Scroll Reveal)',
+                        descAr: 'عرض فوري هادئ بدون انتقالات أثناء النزول.',
+                        descEn: 'Instant calm display without scroll transitions.',
+                      },
+                      {
+                        id: 'smooth-up',
+                        titleAr: 'انزلاق ناعم للأعلى (Smooth Fade Up)',
+                        titleEn: 'Smooth Fade Up',
+                        descAr: 'دخول متدرج وأنيق للبطاقات للأعلى.',
+                        descEn: 'Gentle upward glide as cards enter view.',
+                      },
+                      {
+                        id: 'slide-sides',
+                        titleAr: 'انزلاق جانبي متبادل (Side Slide)',
+                        titleEn: 'Alternating Side Slide',
+                        descAr: 'دخول متناوب من اليمين واليسار.',
+                        descEn: 'Alternating left and right entrance.',
+                      },
+                      {
+                        id: 'zoom-in',
+                        titleAr: 'تقريب عدسي سينمائي (Camera Zoom)',
+                        titleEn: 'Camera Zoom Reveal',
+                        descAr: 'تكبير ناعم يبرز تفاصيل القطع الفنية.',
+                        descEn: 'Subtle lens zoom spotlighting artworks.',
+                      },
+                      {
+                        id: 'flip-3d',
+                        titleAr: 'انقلاب ثلاثي الأبعاد (3D Flip)',
+                        titleEn: '3D Perspective Flip',
+                        descAr: 'دخول بعمق 3D منظور للسمات الثابتة.',
+                        descEn: 'Perspective 3D tilt entrance (static themes).',
+                      },
+                    ] as {
+                      id: MotionRevealStyle;
+                      titleAr: string;
+                      titleEn: string;
+                      descAr: string;
+                      descEn: string;
+                    }[]
+                  ).map((opt) => {
+                    const active = (config.motionStyle || 'none') === opt.id;
+                    const guarded = isKineticTheme && opt.id === 'flip-3d';
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        disabled={guarded}
+                        onClick={() =>
+                          onChange((prev) => ({ ...prev, motionStyle: opt.id }))
+                        }
+                        className={`flex w-full items-center justify-between gap-2 rounded-xl border p-2.5 text-start transition-all ${
+                          guarded
+                            ? 'cursor-not-allowed border-stone-200 bg-stone-100/70 text-stone-400 opacity-65 dark:border-stone-800 dark:bg-stone-900/40'
+                            : active
+                            ? 'cursor-pointer border-stone-900 bg-stone-900 text-white shadow-sm dark:border-stone-100 dark:bg-stone-100 dark:text-stone-950'
+                            : 'cursor-pointer border-stone-200 bg-white text-stone-800 hover:border-stone-400 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-200'
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <div className="text-[11px] font-bold">
+                            {isAr ? opt.titleAr : opt.titleEn}
+                          </div>
+                          <p
+                            className={`mt-0.5 text-[10px] ${
+                              active ? 'opacity-80' : 'text-stone-500 dark:text-stone-400'
+                            }`}
+                          >
+                            {guarded
+                              ? isAr
+                                ? 'محمي لأن السمة متحركة 3D بالفعل'
+                                : 'Guarded on kinetic 3D themes'
+                              : isAr
+                              ? opt.descAr
+                              : opt.descEn}
+                          </p>
+                        </div>
+                        {active && <Check className="h-3.5 w-3.5 shrink-0" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Interactive Micro-Effects Switches */}
+              <div className="space-y-2.5 border-t border-stone-200 pt-4 dark:border-stone-800">
+                <h3 className="text-xs font-bold text-stone-900 dark:text-stone-100">
+                  {isAr ? 'تفاعلات البطاقات والتمرير' : 'Card & Scroll Micro-Interactions'}
+                </h3>
+
+                {/* 3D Tilt Switch (Guarded on kinetic themes) */}
+                <div className="flex items-center justify-between gap-2 rounded-xl border border-stone-200 bg-stone-50/70 p-3 dark:border-stone-800 dark:bg-stone-900/60">
+                  <div className="min-w-0">
+                    <div className="text-[11px] font-bold text-stone-900 dark:text-stone-100">
+                      {isAr ? 'ميلان 3D مع حركة الماوس' : '3D Card Mouse Tilt'}
+                    </div>
+                    <p className="mt-0.5 text-[10px] text-stone-500 dark:text-stone-400">
+                      {isKineticTheme
+                        ? isAr
+                          ? 'مقنن تلقائياً (السمة متحركة ولا نحركها زيادة)'
+                          : 'Guarded automatically on kinetic themes'
+                        : isAr
+                        ? 'إمالة البطاقات بتتبع ناعم لمؤشر الماوس.'
+                        : 'Subtle perspective tilt following the cursor.'}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    disabled={isKineticTheme}
+                    aria-checked={Boolean(config.tilt3D)}
+                    onClick={() =>
+                      onChange((prev) => ({ ...prev, tilt3D: !prev.tilt3D }))
+                    }
+                    className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${
+                      isKineticTheme
+                        ? 'cursor-not-allowed bg-stone-200 opacity-60 dark:bg-stone-800'
+                        : config.tilt3D
+                        ? 'cursor-pointer bg-stone-900 dark:bg-stone-100'
+                        : 'cursor-pointer bg-stone-300 dark:bg-stone-700'
+                    }`}
+                  >
+                    <span
+                      className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform dark:bg-stone-950 ${
+                        config.tilt3D
+                          ? uiLang === 'ar'
+                            ? '-translate-x-6'
+                            : 'translate-x-6'
+                          : uiLang === 'ar'
+                          ? '-translate-x-1'
+                          : 'translate-x-1'
+                      }`}
+                    />
+                  </button>
+                </div>
+
+                {/* Shine & Zoom Switch */}
+                <div className="flex items-center justify-between gap-2 rounded-xl border border-stone-200 bg-stone-50/70 p-3 dark:border-stone-800 dark:bg-stone-900/60">
+                  <div className="min-w-0">
+                    <div className="text-[11px] font-bold text-stone-900 dark:text-stone-100">
+                      {isAr ? 'بريق الضوء وتكبير الصورة (Shine & Zoom)' : 'Luxury Light Shine & Zoom'}
+                    </div>
+                    <p className="mt-0.5 text-[10px] text-stone-500 dark:text-stone-400">
+                      {isAr
+                        ? 'لمعة ضوئية انسيابية فوق صور المعروضات عند التمرير.'
+                        : 'Diagonal light sheen & zoom on card hover.'}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={Boolean(config.shineEffect)}
+                    onClick={() =>
+                      onChange((prev) => ({ ...prev, shineEffect: !prev.shineEffect }))
+                    }
+                    className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors ${
+                      config.shineEffect
+                        ? 'bg-stone-900 dark:bg-stone-100'
+                        : 'bg-stone-300 dark:bg-stone-700'
+                    }`}
+                  >
+                    <span
+                      className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform dark:bg-stone-950 ${
+                        config.shineEffect
+                          ? uiLang === 'ar'
+                            ? '-translate-x-6'
+                            : 'translate-x-6'
+                          : uiLang === 'ar'
+                          ? '-translate-x-1'
+                          : 'translate-x-1'
+                      }`}
+                    />
+                  </button>
+                </div>
+
+                {/* Smooth Scroll Switch */}
+                <div className="flex items-center justify-between gap-2 rounded-xl border border-stone-200 bg-stone-50/70 p-3 dark:border-stone-800 dark:bg-stone-900/60">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5 text-[11px] font-bold text-stone-900 dark:text-stone-100">
+                      <Waves className="h-3.5 w-3.5" />
+                      <span>{isAr ? 'التمرير الحريري (Smooth Scroll)' : 'Smooth Silk Scroll'}</span>
+                    </div>
+                    <p className="mt-0.5 text-[10px] text-stone-500 dark:text-stone-400">
+                      {isAr
+                        ? 'انتقال ناعم عند التنقل بين أقسام المتجر.'
+                        : 'Silky smooth scrolling between page anchors.'}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={config.smoothScroll !== false}
+                    onClick={() =>
+                      onChange((prev) => ({
+                        ...prev,
+                        smoothScroll: prev.smoothScroll === false,
+                      }))
+                    }
+                    className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors ${
+                      config.smoothScroll !== false
+                        ? 'bg-stone-900 dark:bg-stone-100'
+                        : 'bg-stone-300 dark:bg-stone-700'
+                    }`}
+                  >
+                    <span
+                      className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform dark:bg-stone-950 ${
+                        config.smoothScroll !== false
+                          ? uiLang === 'ar'
+                            ? '-translate-x-6'
+                            : 'translate-x-6'
+                          : uiLang === 'ar'
+                          ? '-translate-x-1'
+                          : 'translate-x-1'
+                      }`}
+                    />
+                  </button>
+                </div>
+              </div>
+
+              {/* Infinite Top Marquee Section */}
+              <div className="space-y-2.5 border-t border-stone-200 pt-4 dark:border-stone-800">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <div className="text-xs font-bold text-stone-900 dark:text-stone-100">
+                      {isAr ? 'الشريط المتحرك اللانهائي (Marquee)' : 'Infinite Running Top Marquee'}
+                    </div>
+                    <p className="mt-0.5 text-[10px] text-stone-500 dark:text-stone-400">
+                      {isAr
+                        ? 'شريط إعلاني مستمر أعلى المتجر (يتوقف عند تمرير الماوس).'
+                        : 'Continuous ticker bar above header (pauses on hover).'}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={Boolean(config.marqueeEnabled)}
+                    onClick={() =>
+                      onChange((prev) => ({
+                        ...prev,
+                        marqueeEnabled: !prev.marqueeEnabled,
+                      }))
+                    }
+                    className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors ${
+                      config.marqueeEnabled
+                        ? 'bg-stone-900 dark:bg-stone-100'
+                        : 'bg-stone-300 dark:bg-stone-700'
+                    }`}
+                  >
+                    <span
+                      className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform dark:bg-stone-950 ${
+                        config.marqueeEnabled
+                          ? uiLang === 'ar'
+                            ? '-translate-x-6'
+                            : 'translate-x-6'
+                          : uiLang === 'ar'
+                          ? '-translate-x-1'
+                          : 'translate-x-1'
+                      }`}
+                    />
+                  </button>
+                </div>
+
+                {config.marqueeEnabled && (
+                  <div className="space-y-2">
+                    <input
+                      type="text"
+                      value={config.marqueeText || ''}
+                      onChange={(e) =>
+                        onChange((prev) => ({ ...prev, marqueeText: e.target.value }))
+                      }
+                      placeholder={
+                        isAr
+                          ? 'اكتب نص الشريط المتحرك...'
+                          : 'Type marquee announcement text...'
+                      }
+                      className="w-full rounded-lg border border-stone-200 bg-white px-2.5 py-2 text-[11px] font-semibold text-stone-900 outline-none focus:border-stone-500 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100"
+                    />
+                    <div className="flex flex-wrap gap-1.5">
+                      {[
+                        isAr
+                          ? '✨ قطع فنية يدوية فاخرة · شحن مؤمّن لجميع المحافظات'
+                          : '✨ Handcrafted Studio Pieces · Insured Shipping',
+                        isAr
+                          ? '🎁 خصم 15% على الطلب الأول · كود: ROUH15'
+                          : '🎁 15% Off Your First Order · Code: ROUH15',
+                      ].map((sample, sIdx) => (
+                        <button
+                          key={sIdx}
+                          type="button"
+                          onClick={() =>
+                            onChange((prev) => ({ ...prev, marqueeText: sample }))
+                          }
+                          className="cursor-pointer rounded-md border border-stone-200 bg-stone-50 px-2 py-1 text-[10px] text-stone-600 hover:bg-stone-100 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-300"
+                        >
+                          {sample}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* TAB 5: FINE-TUNING */}
           {activeTab === 'tuning' && (
             <div className="space-y-5">
               {/* Slider 1: Border Radius */}
@@ -934,7 +1349,24 @@ export const RouhQuickPanel: React.FC<RouhQuickPanelProps> = ({
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-stone-200 bg-stone-50 px-5 py-3.5 dark:border-stone-800 dark:bg-stone-900">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleSaveToServerDb}
+                  disabled={savingDb}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-emerald-700 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-800 disabled:opacity-60"
+                >
+                  <Database className="h-3.5 w-3.5" />
+                  <span>
+                    {savingDb
+                      ? isAr
+                        ? 'جاري الحفظ...'
+                        : 'Saving...'
+                      : isAr
+                      ? 'حفظ في السيرفر (DB)'
+                      : 'Save to Server DB'}
+                  </span>
+                </button>
                 <button
                   type="button"
                   onClick={handleCopyJson}

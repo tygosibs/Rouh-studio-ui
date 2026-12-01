@@ -43,6 +43,12 @@ const SDK_PACKAGE_FILES = [
     descEn: 'Grid, Masonry, Editorial & Bento layouts',
   },
   {
+    name: 'css/rouh-animations.css',
+    href: '/rouh-control-studio/css/rouh-animations.css',
+    descAr: 'محرك حركات التمرير، البريق، والشريط المتحرك Marquee',
+    descEn: 'Scroll reveals, luxury shine & running marquee CSS',
+  },
+  {
     name: 'css/rouh-drawer.css',
     href: '/rouh-control-studio/css/rouh-drawer.css',
     descAr: 'تنسيقات معزولة للوحة التحكم العائمة',
@@ -53,6 +59,12 @@ const SDK_PACKAGE_FILES = [
     href: '/rouh-control-studio/js/rouh-50-palettes.js',
     descAr: '٥٠ باليت ألوان منتقاة ومحرك تطبيق فوري',
     descEn: '50 curated 5-color palettes & applicator',
+  },
+  {
+    name: 'js/rouh-motion.js',
+    href: '/rouh-control-studio/js/rouh-motion.js',
+    descAr: 'محرك تقاطع التمرير وميلان 3D المعاير بالماوس',
+    descEn: 'IntersectionObserver reveal & calibrated 3D tilt engine',
   },
   {
     name: 'js/rouh-studio.js',
@@ -83,6 +95,12 @@ export const ExportModal: React.FC<ExportModalProps> = ({
         theme: config.rouhThemeId || 'aswan-clay',
         typography: config.typographyPersona || 'heritage',
         layout: config.storeLayout || 'grid',
+        motion: config.motionStyle || 'none',
+        tilt3D: Boolean(config.tilt3D),
+        shineEffect: Boolean(config.shineEffect),
+        smoothScroll: config.smoothScroll !== false,
+        marqueeEnabled: Boolean(config.marqueeEnabled),
+        marqueeText: config.marqueeText || '',
         borderRadius: `${config.cardRadius ?? 14}px`,
         gridGap: `${config.gridGap ?? 24}px`,
         accentColor: config.colors.accent,
@@ -97,10 +115,12 @@ export const ExportModal: React.FC<ExportModalProps> = ({
 <link rel="stylesheet" href="/rouh-control-studio/css/rouh-35-themes.css">
 <link rel="stylesheet" href="/rouh-control-studio/css/rouh-typography.css">
 <link rel="stylesheet" href="/rouh-control-studio/css/rouh-layouts.css">
+<link rel="stylesheet" href="/rouh-control-studio/css/rouh-animations.css">
 <link rel="stylesheet" href="/rouh-control-studio/css/rouh-drawer.css">
 
-<!-- 2. Core Engine & 50 Palettes -->
+<!-- 2. Core Engine, Motion & 50 Palettes -->
 <script src="/rouh-control-studio/js/rouh-50-palettes.js"></script>
+<script src="/rouh-control-studio/js/rouh-motion.js"></script>
 <script src="/rouh-control-studio/js/rouh-studio.js"></script>
 
 <script>
@@ -108,7 +128,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
   const savedVendorConfig = '${compactVendorJson}';
   RouhControlStudio.loadFromDatabase(savedVendorConfig);
 
-  // Export updated settings to save to backend API
+  // Export updated settings to save to backend API (/api/store-configs)
   const jsonToSave = RouhControlStudio.saveToDatabase();
 </script>`,
     [compactVendorJson]

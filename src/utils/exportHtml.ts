@@ -29,6 +29,16 @@ export function generateStandaloneHtml(config: PageConfig): string {
   const rouhThemeId = config.rouhThemeId || 'default';
   const headingScale = (config.headingScale ?? 100) / 100;
   const bodyScale = (config.bodyScale ?? 100) / 100;
+  const motionStyle = config.motionStyle || 'none';
+  const tilt3D = Boolean(config.tilt3D);
+  const shineEffect = Boolean(config.shineEffect);
+  const smoothScroll = config.smoothScroll !== false;
+  const marqueeEnabled = Boolean(config.marqueeEnabled && config.marqueeText?.trim());
+  const is3DEngine =
+    config.layoutEngine === 'lusion-3d' ||
+    config.layoutEngine === 'aceternity-3d' ||
+    config.layoutEngine === 'apple-scroll' ||
+    config.layoutEngine === 'cult-avant';
 
   const publishedOffers = (config.offers || []).filter((o) => o.published);
   const publishedDownloads = (config.downloads || []).filter((d) => d.published);
@@ -171,7 +181,7 @@ export function generateStandaloneHtml(config: PageConfig): string {
           <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px;">
             ${config.features
               .map(
-                (f) => `<div style="background: ${colors.surface}; border: 1px solid ${colors.border}; border-radius: ${cardRadius}px; padding: 24px;">
+                (f) => `<div class="rouh-reveal" style="background: ${colors.surface}; border: 1px solid ${colors.border}; border-radius: ${cardRadius}px; padding: 24px;">
                   <div style="font-size: 0.85rem; color: ${colors.accent}; font-weight: 700; margin-bottom: 8px;">${escapeHtml(
                   f.index
                 )}</div>
@@ -241,7 +251,7 @@ export function generateStandaloneHtml(config: PageConfig): string {
               .map((item, idx) => {
                 if (storeLayout === 'editorial') {
                   const reverse = idx % 2 === 1;
-                  return `<article class="rouh-gallery-card rouh-editorial-card${reverse ? ' is-reverse' : ''}" style="background: ${colors.surface}; border: 1px solid ${colors.border}; border-radius: ${cardRadius}px;">
+                  return `<article class="rouh-reveal rouh-gallery-card rouh-editorial-card${reverse ? ' is-reverse' : ''}" style="background: ${colors.surface}; border: 1px solid ${colors.border}; border-radius: ${cardRadius}px;">
                     <div class="rouh-editorial-media" style="border-radius: ${Math.max(0, cardRadius - 4)}px; overflow: hidden;">
                       <img src="${escapeHtml(item.imageUrl)}" alt="${escapeHtml(item.title)}" style="width: 100%; height: 100%; object-fit: cover; display: block;" />
                     </div>
@@ -253,7 +263,7 @@ export function generateStandaloneHtml(config: PageConfig): string {
                   </article>`;
                 }
                 if (storeLayout === 'bento') {
-                  return `<article class="rouh-gallery-card rouh-bento-card" style="background: ${colors.surface}; border: 1px solid ${colors.border}; border-radius: ${cardRadius}px;">
+                  return `<article class="rouh-reveal rouh-gallery-card rouh-bento-card" style="background: ${colors.surface}; border: 1px solid ${colors.border}; border-radius: ${cardRadius}px;">
                     <img src="${escapeHtml(item.imageUrl)}" alt="${escapeHtml(item.title)}" style="width: 100%; height: 100%; min-height: 240px; object-fit: cover; display: block;" />
                     <div class="rouh-bento-overlay">
                       <div style="font-size: 0.78rem; color: rgba(255,255,255,0.78); margin-bottom: 4px;">${escapeHtml(item.category)} · ${escapeHtml(item.priceOrMeta)}</div>
@@ -269,7 +279,7 @@ export function generateStandaloneHtml(config: PageConfig): string {
                       ? '4 / 3'
                       : '1 / 1'
                     : '4 / 3';
-                return `<article class="rouh-gallery-card" style="background: ${colors.surface}; border: 1px solid ${colors.border}; border-radius: ${cardRadius}px; overflow: hidden;">
+                return `<article class="rouh-reveal rouh-gallery-card" style="background: ${colors.surface}; border: 1px solid ${colors.border}; border-radius: ${cardRadius}px; overflow: hidden;">
                   <div style="aspect-ratio: ${ratio}; overflow: hidden;">
                     <img src="${escapeHtml(item.imageUrl)}" alt="${escapeHtml(item.title)}" style="width: 100%; height: 100%; object-fit: cover; display: block;" />
                   </div>
@@ -294,7 +304,7 @@ export function generateStandaloneHtml(config: PageConfig): string {
           <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px;">
             ${publishedDownloads
               .map(
-                (pdf) => `<div style="background: ${colors.surface}; border: 1px solid ${colors.border}; border-radius: ${cardRadius}px; padding: 22px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px;">
+                (pdf) => `<div class="rouh-reveal" style="background: ${colors.surface}; border: 1px solid ${colors.border}; border-radius: ${cardRadius}px; padding: 22px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px;">
                   <div>
                     <div style="font-size: 0.75rem; font-weight: 700; color: ${colors.accent}; margin-bottom: 6px;">PDF · ${escapeHtml(pdf.fileSize)}</div>
                     <h3 style="margin: 0 0 6px 0; font-family: '${activeHeading}', serif; font-size: 1.15rem;">${escapeHtml(pdf.title)}</h3>
@@ -321,7 +331,7 @@ export function generateStandaloneHtml(config: PageConfig): string {
           <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px;">
             ${config.pricing
               .map(
-                (plan) => `<div style="background: ${colors.surface}; border: 1px solid ${
+                (plan) => `<div class="rouh-reveal" style="background: ${colors.surface}; border: 1px solid ${
                   plan.highlighted ? colors.accent : colors.border
                 }; border-radius: ${cardRadius}px; padding: 24px; display: flex; flex-direction: column; justify-content: space-between;">
                   <div>
@@ -353,7 +363,7 @@ export function generateStandaloneHtml(config: PageConfig): string {
           <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px;">
             ${config.testimonials
               .map(
-                (t) => `<blockquote style="margin: 0; background: ${colors.surface}; border: 1px solid ${colors.border}; border-radius: ${cardRadius}px; padding: 24px;">
+                (t) => `<blockquote class="rouh-reveal" style="margin: 0; background: ${colors.surface}; border: 1px solid ${colors.border}; border-radius: ${cardRadius}px; padding: 24px;">
                   <p style="margin: 0 0 16px 0; font-size: 1rem;">«${escapeHtml(t.quote)}»</p>
                   <footer style="border-top: 1px solid ${colors.border}; padding-top: 12px; font-size: 0.8rem; color: ${colors.mutedText};">
                     <strong style="color: ${colors.text};">${escapeHtml(t.author)}</strong> · ${escapeHtml(t.role)} — ${escapeHtml(t.organization)}
@@ -383,8 +393,20 @@ export function generateStandaloneHtml(config: PageConfig): string {
     .map((key) => sectionHtmlMap[key] || '')
     .join('\n');
 
+  const marqueeHtml = marqueeEnabled
+    ? `<div class="rouh-marquee-wrapper" style="background: ${colors.accent}; color: ${colors.accentText};">
+        <div class="rouh-marquee-content">
+          <span>${escapeHtml(config.marqueeText || '')}</span>
+          <span>✦</span>
+          <span>${escapeHtml(config.marqueeText || '')}</span>
+          <span>✦</span>
+          <span>${escapeHtml(config.marqueeText || '')}</span>
+        </div>
+      </div>`
+    : '';
+
   return `<!doctype html>
-<html lang="${config.language}" dir="${config.direction}" data-theme="${escapeHtml(rouhThemeId)}" data-typography="${config.typographyPersona}" data-layout="${escapeHtml(storeLayout)}">
+<html lang="${config.language}" dir="${config.direction}" data-theme="${escapeHtml(rouhThemeId)}" data-typography="${config.typographyPersona}" data-layout="${escapeHtml(storeLayout)}" data-motion="${escapeHtml(motionStyle)}" data-tilt="${tilt3D ? 'on' : 'off'}" data-shine="${shineEffect ? 'on' : 'off'}">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -410,6 +432,7 @@ export function generateStandaloneHtml(config: PageConfig): string {
       --body-scale: ${bodyScale};
     }
     * { box-sizing: border-box; }
+    html { scroll-behavior: ${smoothScroll ? 'smooth' : 'auto'}; }
     html, body {
       overscroll-behavior-x: none;
       overscroll-behavior-y: contain;
@@ -424,6 +447,64 @@ export function generateStandaloneHtml(config: PageConfig): string {
       font-size: calc(1rem * var(--body-scale, 1));
       line-height: 1.65;
     }
+    .rouh-marquee-wrapper {
+      overflow: hidden;
+      white-space: nowrap;
+      display: flex;
+      align-items: center;
+      padding: 10px 0;
+      position: relative;
+      z-index: 45;
+    }
+    .rouh-marquee-content {
+      display: inline-flex;
+      align-items: center;
+      gap: 32px;
+      min-width: 200%;
+      font-size: 0.85rem;
+      font-weight: 700;
+      animation: rouhMarqueeRtl 22s linear infinite;
+    }
+    .rouh-marquee-wrapper:hover .rouh-marquee-content { animation-play-state: paused; }
+    @keyframes rouhMarqueeRtl { 0% { transform: translateX(0%); } 100% { transform: translateX(50%); } }
+    [dir="ltr"] .rouh-marquee-content { animation-name: rouhMarqueeLtr; }
+    @keyframes rouhMarqueeLtr { 0% { transform: translateX(0%); } 100% { transform: translateX(-50%); } }
+    .rouh-gallery-card {
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.5s ease;
+    }
+    [data-shine="on"] .rouh-gallery-card img { transition: transform 0.8s cubic-bezier(0.16, 1, 0.3, 1); }
+    [data-shine="on"] .rouh-gallery-card:hover img { transform: scale(1.07); }
+    [data-shine="on"] .rouh-gallery-card::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 50%;
+      height: 100%;
+      background: linear-gradient(to right, transparent, rgba(255,255,255,0.25), transparent);
+      transform: skewX(-25deg);
+      transition: left 0.7s ease;
+      pointer-events: none;
+    }
+    [data-shine="on"] .rouh-gallery-card:hover::after { left: 150%; }
+    [data-motion="smooth-up"] .rouh-reveal,
+    [data-motion="slide-sides"] .rouh-reveal,
+    [data-motion="zoom-in"] .rouh-reveal,
+    [data-motion="flip-3d"] .rouh-reveal {
+      opacity: 0;
+      transition: opacity 0.85s cubic-bezier(0.16, 1, 0.3, 1), transform 0.85s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    [data-motion="smooth-up"] .rouh-reveal { transform: translateY(40px); }
+    [data-motion="smooth-up"] .rouh-reveal.is-visible { opacity: 1; transform: translateY(0); }
+    [data-motion="slide-sides"] .rouh-reveal:nth-child(odd) { transform: translateX(44px); }
+    [data-motion="slide-sides"] .rouh-reveal:nth-child(even) { transform: translateX(-44px); }
+    [data-motion="slide-sides"] .rouh-reveal.is-visible { opacity: 1; transform: translateX(0); }
+    [data-motion="zoom-in"] .rouh-reveal { transform: scale(0.9); }
+    [data-motion="zoom-in"] .rouh-reveal.is-visible { opacity: 1; transform: scale(1); }
+    [data-motion="flip-3d"] .rouh-reveal { transform: perspective(800px) rotateX(12deg) translateY(24px); }
+    [data-motion="flip-3d"] .rouh-reveal.is-visible { opacity: 1; transform: perspective(800px) rotateX(0deg) translateY(0); }
     [data-layout="grid"] .rouh-gallery-container {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
@@ -490,6 +571,7 @@ export function generateStandaloneHtml(config: PageConfig): string {
   </style>
 </head>
 <body id="top">
+  ${marqueeHtml}
   ${navHtml}
   <main>
     <section style="position: relative; overflow: hidden; min-height: 520px; display: flex; align-items: center; border-bottom: 1px solid ${colors.border};">
@@ -594,6 +676,37 @@ export function generateStandaloneHtml(config: PageConfig): string {
           navigator.clipboard.writeText(code.textContent || '');
         }
       };
+
+      var motionMode = document.documentElement.getAttribute('data-motion') || 'none';
+      var reveals = document.querySelectorAll('.rouh-reveal');
+      if (motionMode !== 'none' && 'IntersectionObserver' in window) {
+        var obs = new IntersectionObserver(function (entries) {
+          entries.forEach(function (entry) {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('is-visible');
+              obs.unobserve(entry.target);
+            }
+          });
+        }, { threshold: 0.08 });
+        reveals.forEach(function (el) { obs.observe(el); });
+      } else {
+        reveals.forEach(function (el) { el.classList.add('is-visible'); });
+      }
+
+      if (document.documentElement.getAttribute('data-tilt') === 'on') {
+        var maxAngle = ${is3DEngine ? 4 : 8};
+        document.querySelectorAll('.rouh-gallery-card').forEach(function (card) {
+          card.addEventListener('mousemove', function (e) {
+            var r = card.getBoundingClientRect();
+            var rx = ((e.clientY - r.top - r.height / 2) / (r.height / 2)) * -maxAngle;
+            var ry = ((e.clientX - r.left - r.width / 2) / (r.width / 2)) * maxAngle;
+            card.style.transform = 'perspective(1000px) rotateX(' + rx.toFixed(2) + 'deg) rotateY(' + ry.toFixed(2) + 'deg) scale(1.015)';
+          });
+          card.addEventListener('mouseleave', function () {
+            card.style.transform = 'perspective(1000px) rotateX(0deg) rotateY(0deg) scale(1)';
+          });
+        });
+      }
     })();
   </script>
 </body>

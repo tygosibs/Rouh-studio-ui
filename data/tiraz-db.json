@@ -1,0 +1,16 @@
+{
+  "storeConfigs": [],
+  "leads": [],
+  "analytics": {
+    "pageViews": 0,
+    "offerClaims": 0,
+    "whatsappClicks": 0,
+    "pdfDownloads": {},
+    "couponCopies": {},
+    "recentEvents": []
+  },
+  "webhook": {
+    "webhookUrl": "",
+    "enabled": false
+  }
+}

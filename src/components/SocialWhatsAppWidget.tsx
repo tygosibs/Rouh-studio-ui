@@ -12,6 +12,7 @@ import {
   Youtube,
 } from 'lucide-react';
 import { PageColors, SocialDisplayStyle, SocialLinkItem, SocialPlatform } from '../types/studio';
+import { trackAnalyticsEvent } from '../utils/analytics';
 
 interface SocialWhatsAppWidgetProps {
   displayStyle: SocialDisplayStyle;
@@ -94,6 +95,9 @@ export const SocialWhatsAppWidget: React.FC<SocialWhatsAppWidgetProps> = ({
                     href={href}
                     target="_blank"
                     rel="noopener noreferrer"
+                    onClick={() => {
+                      if (isWa) trackAnalyticsEvent('whatsapp_click', item.label);
+                    }}
                     className="flex items-center gap-2.5 whitespace-nowrap rounded-lg px-3 py-2 text-xs font-medium transition-colors"
                     style={{
                       color: isWa ? '#16A34A' : colors.text,
@@ -161,6 +165,9 @@ export const SocialWhatsAppWidget: React.FC<SocialWhatsAppWidgetProps> = ({
               href={href}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={() => {
+                if (isWa) trackAnalyticsEvent('whatsapp_click', item.label);
+              }}
               title={item.label}
               aria-label={item.label}
               className="flex h-9 w-9 items-center justify-center rounded-lg transition-colors hover:opacity-85"
@@ -190,6 +197,9 @@ export const SocialWhatsAppWidget: React.FC<SocialWhatsAppWidgetProps> = ({
             href={href}
             target="_blank"
             rel="noopener noreferrer"
+            onClick={() => {
+              if (isWa) trackAnalyticsEvent('whatsapp_click', item.label);
+            }}
             className="inline-flex items-center gap-2 whitespace-nowrap rounded-lg border px-3.5 py-2 text-xs font-medium transition-colors duration-150 hover:opacity-85"
             style={{
               borderColor: isWa ? '#16A34A' : colors.border,

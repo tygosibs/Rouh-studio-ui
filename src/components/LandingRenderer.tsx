@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Briefcase,
   Check,
@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { DEFAULT_SECTION_ORDER } from '../data/themes';
 import { PageConfig, PageSectionKey, SidebarIconName } from '../types/studio';
+import { trackAnalyticsEvent } from '../utils/analytics';
 import { triggerPdfDownload } from '../utils/pdfDownload';
 import { PromoOfferEngine } from './PromoOfferEngine';
 import { SmartVideoPlayer } from './SmartVideoPlayer';
@@ -58,6 +59,7 @@ export const LandingRenderer: React.FC<LandingRendererProps> = ({
   const [sidebarQuery, setSidebarQuery] = useState('');
   const [mouseTilt, setMouseTilt] = useState({ x: 0, y: 0 });
   const heroRef = useRef<HTMLElement | null>(null);
+  const canvasRef = useRef<HTMLDivElement | null>(null);
 
   const { colors, visibility, heroMedia, video } = config;
   const is3DEngine =
@@ -68,6 +70,10 @@ export const LandingRenderer: React.FC<LandingRendererProps> = ({
 
   const isSwiss = config.layoutEngine === 'swiss-grid';
   const isBentoHub = config.layoutEngine === 'bento-hub';
+  const motionStyle = config.motionStyle || 'none';
+  const tilt3DEnabled = Boolean(config.tilt3D);
+  const shineEnabled = Boolean(config.shineEffect);
+  const marqueeEnabled = Boolean(config.marqueeEnabled && config.marqueeText?.trim());
 
   const activeHeadingFont =
     config.direction === 'rtl' ? config.arHeadingFont : config.enHeadingFont;
@@ -78,6 +84,56 @@ export const LandingRenderer: React.FC<LandingRendererProps> = ({
   const heroHeadingSize = `clamp(${(1.65 * headingScale).toFixed(2)}rem, ${(3.2 * headingScale).toFixed(2)}vw, ${(3.05 * headingScale).toFixed(2)}rem)`;
   const sectionHeadingSize = `clamp(${(1.35 * headingScale).toFixed(2)}rem, ${(2.2 * headingScale).toFixed(2)}vw, ${(1.95 * headingScale).toFixed(2)}rem)`;
   const bodyTextSize = `${(1 * bodyScale).toFixed(2)}rem`;
+
+  useEffect(() => {
+    if (!compactPreview) {
+      document.documentElement.style.scrollBehavior =
+        config.smoothScroll === false ? 'auto' : 'smooth';
+    }
+  }, [config.smoothScroll, compactPreview]);
+
+  useEffect(() => {
+    const rootEl = canvasRef.current;
+    if (!rootEl) return;
+    const targets = Array.from(rootEl.querySelectorAll<HTMLElement>('.rouh-reveal'));
+    if (targets.length === 0) return;
+
+    if (motionStyle === 'none' || typeof IntersectionObserver === 'undefined') {
+      targets.forEach((el) => el.classList.add('is-visible'));
+      return;
+    }
+
+    targets.forEach((el) => el.classList.remove('is-visible'));
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.08, rootMargin: '0px 0px -30px 0px' }
+    );
+
+    targets.forEach((el) => observer.observe(el));
+
+    // Immediate check for elements already inside the current viewport
+    const timer = window.setTimeout(() => {
+      targets.forEach((el) => {
+        const rect = el.getBoundingClientRect();
+        if (rect.top < window.innerHeight * 0.95) {
+          el.classList.add('is-visible');
+        }
+      });
+    }, 60);
+
+    return () => {
+      window.clearTimeout(timer);
+      observer.disconnect();
+    };
+  }, [motionStyle, config.themeId, config.storeLayout, config.sectionOrder, config.gallery.length]);
 
   const filteredSidebarItems = useMemo(() => {
     if (!sidebarQuery.trim()) return config.sidebarItems;
@@ -98,6 +154,24 @@ export const LandingRenderer: React.FC<LandingRendererProps> = ({
   };
 
   const resetMouse = () => setMouseTilt({ x: 0, y: 0 });
+
+  const handleCardTiltMove = (e: React.MouseEvent<HTMLElement>) => {
+    if (!tilt3DEnabled || compactPreview) return;
+    const card = e.currentTarget;
+    const rect = card.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    // Calibrated tilt: softer on already-kinetic 3D themes so motion never overloads
+    const maxAngle = is3DEngine ? 4 : 8;
+    const rotateX = ((y - rect.height / 2) / (rect.height / 2)) * -maxAngle;
+    const rotateY = ((x - rect.width / 2) / (rect.width / 2)) * maxAngle;
+    card.style.transform = `perspective(1000px) rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY.toFixed(2)}deg) scale3d(1.015, 1.015, 1.015)`;
+  };
+
+  const handleCardTiltLeave = (e: React.MouseEvent<HTMLElement>) => {
+    e.currentTarget.style.transform = '';
+  };
 
   const renderBrandLockup = () => (
     <a
@@ -473,10 +547,14 @@ export const LandingRenderer: React.FC<LandingRendererProps> = ({
 
   return (
     <div
+      ref={canvasRef}
       dir={config.direction}
       data-theme={config.rouhThemeId === 'emerald' ? 'rouh-emerald' : config.rouhThemeId || 'aswan-clay'}
       data-typography={config.typographyPersona}
       data-layout={config.storeLayout || 'grid'}
+      data-motion={motionStyle}
+      data-tilt={tilt3DEnabled ? 'on' : 'off'}
+      data-shine={shineEnabled ? 'on' : 'off'}
       className="tiraz-canvas relative min-h-full w-full overflow-x-clip transition-colors duration-200"
       style={
         {
@@ -505,6 +583,26 @@ export const LandingRenderer: React.FC<LandingRendererProps> = ({
         {renderFixedSidebar(config.direction === 'rtl' ? 'right' : 'left')}
 
         <div className="min-w-0 flex-1">
+          {marqueeEnabled && (
+            <div
+              className="rouh-marquee-wrapper border-b"
+              style={{
+                backgroundColor: colors.accent,
+                color: colors.accentText,
+                borderColor: colors.border,
+              }}
+            >
+              <div className="rouh-marquee-content">
+                {[0, 1, 2, 3].map((i) => (
+                  <span key={i} className="inline-flex items-center gap-3 px-4">
+                    <span>✦</span>
+                    <span>{config.marqueeText}</span>
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+
           {visibility.offersSection && (
             <PromoOfferEngine
               mode={config.offerDisplayMode || 'inline-section'}
@@ -518,6 +616,7 @@ export const LandingRenderer: React.FC<LandingRendererProps> = ({
               headingFont={activeHeadingFont}
               cardCorner={cardCorner}
               whatsappNumber={config.whatsappNumber}
+              storeName={config.brandName}
               insidePreviewFrame={insidePreviewFrame}
               renderSlot="top"
             />
@@ -838,6 +937,7 @@ export const LandingRenderer: React.FC<LandingRendererProps> = ({
                   headingFont={activeHeadingFont}
                   cardCorner={cardCorner}
                   whatsappNumber={config.whatsappNumber}
+                  storeName={config.brandName}
                   insidePreviewFrame={insidePreviewFrame}
                   renderSlot="inline"
                 />
@@ -903,7 +1003,9 @@ export const LandingRenderer: React.FC<LandingRendererProps> = ({
                       {config.features.map((feat) => (
                         <div
                           key={feat.id}
-                          className={`border p-6 transition-transform duration-200 hover:-translate-y-0.5 ${
+                          onMouseMove={handleCardTiltMove}
+                          onMouseLeave={handleCardTiltLeave}
+                          className={`rouh-reveal border p-6 transition-transform duration-200 hover:-translate-y-0.5 ${
                             feat.spanTwo ? 'md:col-span-2' : ''
                           }`}
                           style={{
@@ -961,7 +1063,7 @@ export const LandingRenderer: React.FC<LandingRendererProps> = ({
                     {visibility.artistStory && (config.artistStoryTitle || config.artistStoryText) && (
                       <div
                         data-rouh-artist-story
-                        className="mb-10 border p-6 lg:p-7"
+                        className="rouh-reveal mb-10 border p-6 lg:p-7"
                         style={{
                           backgroundColor: colors.surface,
                           borderColor: colors.border,
@@ -999,7 +1101,9 @@ export const LandingRenderer: React.FC<LandingRendererProps> = ({
                           return (
                             <article
                               key={item.id}
-                              className="rouh-gallery-card grid grid-cols-1 items-center gap-8 overflow-hidden border p-5 md:grid-cols-12"
+                              onMouseMove={handleCardTiltMove}
+                              onMouseLeave={handleCardTiltLeave}
+                              className="rouh-gallery-card rouh-reveal grid grid-cols-1 items-center gap-8 overflow-hidden border p-5 md:grid-cols-12"
                               style={{
                                 backgroundColor: colors.surface,
                                 borderColor: colors.border,
@@ -1043,7 +1147,9 @@ export const LandingRenderer: React.FC<LandingRendererProps> = ({
                           return (
                             <article
                               key={item.id}
-                              className="rouh-gallery-card group relative overflow-hidden border"
+                              onMouseMove={handleCardTiltMove}
+                              onMouseLeave={handleCardTiltLeave}
+                              className="rouh-gallery-card rouh-reveal group relative overflow-hidden border"
                               style={{
                                 backgroundColor: colors.surface,
                                 borderColor: colors.border,
@@ -1085,7 +1191,9 @@ export const LandingRenderer: React.FC<LandingRendererProps> = ({
                         return (
                           <article
                             key={item.id}
-                            className="rouh-gallery-card group overflow-hidden border"
+                            onMouseMove={handleCardTiltMove}
+                            onMouseLeave={handleCardTiltLeave}
+                            className="rouh-gallery-card rouh-reveal group overflow-hidden border"
                             style={{
                               backgroundColor: colors.surface,
                               borderColor: colors.border,
@@ -1195,7 +1303,7 @@ export const LandingRenderer: React.FC<LandingRendererProps> = ({
                       {publishedPdfs.map((doc) => (
                         <div
                           key={doc.id}
-                          className="flex flex-col justify-between gap-4 border p-6 sm:flex-row sm:items-center"
+                          className="rouh-reveal flex flex-col justify-between gap-4 border p-6 sm:flex-row sm:items-center"
                           style={{
                             backgroundColor: colors.surface,
                             borderColor: colors.border,
@@ -1230,7 +1338,10 @@ export const LandingRenderer: React.FC<LandingRendererProps> = ({
 
                           <button
                             type="button"
-                            onClick={() => triggerPdfDownload(doc)}
+                            onClick={() => {
+                              triggerPdfDownload(doc);
+                              trackAnalyticsEvent('pdf_download', doc.title, doc.fileSize);
+                            }}
                             className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 px-4 py-2.5 text-xs font-bold transition-transform hover:scale-[1.02]"
                             style={{
                               backgroundColor: colors.accent,
@@ -1269,7 +1380,9 @@ export const LandingRenderer: React.FC<LandingRendererProps> = ({
                       {config.pricing.map((plan) => (
                         <div
                           key={plan.id}
-                          className="flex flex-col justify-between border p-6"
+                          onMouseMove={handleCardTiltMove}
+                          onMouseLeave={handleCardTiltLeave}
+                          className="rouh-reveal flex flex-col justify-between border p-6"
                           style={{
                             backgroundColor: colors.surface,
                             borderColor: plan.highlighted ? colors.accent : colors.border,
@@ -1342,7 +1455,7 @@ export const LandingRenderer: React.FC<LandingRendererProps> = ({
                       {config.testimonials.map((t) => (
                         <blockquote
                           key={t.id}
-                          className="flex flex-col justify-between border p-6"
+                          className="rouh-reveal flex flex-col justify-between border p-6"
                           style={{
                             backgroundColor: colors.surface,
                             borderColor: colors.border,
@@ -1408,6 +1521,7 @@ export const LandingRenderer: React.FC<LandingRendererProps> = ({
                 headingFont={activeHeadingFont}
                 cardCorner={cardCorner}
                 whatsappNumber={config.whatsappNumber}
+                storeName={config.brandName}
                 insidePreviewFrame={insidePreviewFrame}
                 renderSlot="bottom"
               />
@@ -1423,6 +1537,7 @@ export const LandingRenderer: React.FC<LandingRendererProps> = ({
                 headingFont={activeHeadingFont}
                 cardCorner={cardCorner}
                 whatsappNumber={config.whatsappNumber}
+                storeName={config.brandName}
                 insidePreviewFrame={insidePreviewFrame}
                 renderSlot="modal"
               />

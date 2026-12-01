@@ -151,6 +151,7 @@ export const UI_COPY: Record<
     navStore: string;
     navStudio: string;
     navSuggestions: string;
+    navAnalytics: string;
     navPreview: string;
     exportBtn: string;
     langToggle: string;
@@ -168,6 +169,15 @@ export const UI_COPY: Record<
     catSaas: string;
     catProduct: string;
     catContemporary: string;
+    staticBadge: string;
+    kineticBadge: string;
+    filterAllMotion: string;
+    filterStatic: string;
+    filterKinetic: string;
+    staticGroupTitle: string;
+    staticGroupDesc: string;
+    kineticGroupTitle: string;
+    kineticGroupDesc: string;
     customizeBtn: string;
     activeInStudioBtn: string;
     livePreviewBtn: string;
@@ -184,25 +194,35 @@ export const UI_COPY: Record<
     navStore: 'متجر السمات',
     navStudio: 'استوديو التصميم',
     navSuggestions: 'سمات مقترحة',
+    navAnalytics: 'العملاء والتحليلات',
     navPreview: 'معاينة كاملة',
     exportBtn: 'تصدير الصفحة',
     langToggle: 'EN',
     themeLight: 'نهاري',
     themeDark: 'ليلي',
-    storeKicker: 'مكتبة السمات ثنائية اللغة · نهاري وليلي',
-    storeTitle: 'اختر من ٢٨ سمة عالمية وعصرية، عاينها، وخصّصها بالكامل في الاستوديو',
+    storeKicker: 'مكتبة السمات ثنائية اللغة · نهاري وليلي · ثابت ومتحرك',
+    storeTitle: 'اختر من ٢٨ سمة مصنفة (ثابت ومتحرك)، عاينها، وخصّصها بالكامل في الاستوديو',
     storeSubtitle:
-      'تجمع المكتبة بين أشهر قوالب العروض العالمية والسمات المقترحة مع موسوعة الخطوط العربية والإنجليزية، وتحكم كامل بالقائمة العلوية والجانبية، الصور، والفيديو الذكي.',
+      'تجمع المكتبة بين أشهر قوالب العروض العالمية والسمات المقترحة مع تصنيف واضح بين السمات الثابتة القابلة للتحريك والسمات المتحركة المتزنة، ونظام الخطوط والحركات.',
     suggestionsKicker: 'مختارات إضافية لتوسيع مكتبة العروض',
     suggestionsTitle: 'سمات عصرية متخصصة للحرف، المعارض، الفيديو، والمنصات',
     suggestionsSubtitle:
-      'مجموعة واسعة من السمات الجاهزة ثنائية اللغة (عربي / إنجليزي) وبالنظامين النهاري والليلي مع قوائم علوية وجانبية مخصصة.',
+      'مجموعة واسعة من السمات الجاهزة ثنائية اللغة (عربي / إنجليزي) وبالنظامين النهاري والليلي مع تصنيف الحركة.',
     searchPlaceholder: 'ابحث عن سمة أو مجال (Lusion, مجوهرات, Bento...)',
     catAll: 'جميع السمات',
     catCreative: 'فنية وإبداعية 3D',
     catSaas: 'تجارية ومنصات',
     catProduct: 'إطلاق منتجات',
     catContemporary: 'سمات عصرية ومقترحة',
+    staticBadge: 'ثابت · Static',
+    kineticBadge: 'متحرك · Kinetic',
+    filterAllMotion: 'الكل (ثابت ومتحرك)',
+    filterStatic: 'تصاميم ثابتة (١٨)',
+    filterKinetic: 'تصاميم متحركة 3D (١٠)',
+    staticGroupTitle: 'المجموعة الأولى: التصاميم الثابتة (Static Architectural)',
+    staticGroupDesc: 'تصاميم هادئة ومعمارية مستقرة افتراضياً — يمكنك تفعيل وإضافة الحركات عليها بحرية من الاستوديو.',
+    kineticGroupTitle: 'المجموعة الثانية: التصاميم المتحركة 3D (Kinetic Motion)',
+    kineticGroupDesc: 'تصاميم مزودة بحركة تفاعلية 3D مدمجة — محمية تلقائياً من تكديس الحركات الزائدة للحفاظ على سلاسة الصفحة.',
     customizeBtn: 'تطبيق وتخصيص',
     activeInStudioBtn: 'مفتوح في الاستوديو',
     livePreviewBtn: 'معاينة حية',
@@ -218,25 +238,35 @@ export const UI_COPY: Record<
     navStore: 'Theme Store',
     navStudio: 'Design Studio',
     navSuggestions: 'Curated Themes',
+    navAnalytics: 'Leads & Analytics',
     navPreview: 'Full Preview',
     exportBtn: 'Export Page',
     langToggle: 'عربي',
     themeLight: 'Light',
     themeDark: 'Dark',
-    storeKicker: 'Bilingual Theme Marketplace · Light & Dark',
-    storeTitle: 'Explore 28 architectural themes, preview live, and customize every detail',
+    storeKicker: 'Bilingual Marketplace · Light & Dark · Static & Kinetic',
+    storeTitle: 'Explore 28 Static & Kinetic themes, preview live, and customize every detail',
     storeSubtitle:
-      'A complete library inspired by world-class templates with our Bilingual Typography System, configurable top & side navigation, layered media, and smart video embedding.',
+      'A complete library with clear Static vs. Kinetic classification, Bilingual Typography, smart video embedding, and the calibrated Rouh Motion Engine.',
     suggestionsKicker: 'Expanded Contemporary Collection',
     suggestionsTitle: 'Specialized modern themes for artisans, galleries, video & SaaS',
     suggestionsSubtitle:
-      'Ready-to-customize bilingual themes supporting Arabic RTL and English LTR, light & dark modes, and rich navigation presets.',
+      'Ready-to-customize bilingual themes supporting Arabic RTL and English LTR, light & dark modes, and calibrated motion presets.',
     searchPlaceholder: 'Search themes or repos (Lusion, Bento, Craft...)',
     catAll: 'All Themes',
     catCreative: 'Creative & 3D',
     catSaas: 'SaaS & Commerce',
     catProduct: 'Product Launch',
     catContemporary: 'Contemporary Picks',
+    staticBadge: 'Static · ثابت',
+    kineticBadge: 'Kinetic · متحرك',
+    filterAllMotion: 'All (Static & Kinetic)',
+    filterStatic: 'Static Themes (18)',
+    filterKinetic: 'Kinetic 3D Themes (10)',
+    staticGroupTitle: 'Group 1: Static Architectural Themes',
+    staticGroupDesc: 'Clean, composed layouts at rest — add any scroll reveal, marquee, or 3D tilt freely in the Studio.',
+    kineticGroupTitle: 'Group 2: Kinetic 3D & Motion Themes',
+    kineticGroupDesc: 'Pre-choreographed kinetic engines — protected by our over-animation guard so motion never overloads the page.',
     customizeBtn: 'Customize',
     activeInStudioBtn: 'In Studio',
     livePreviewBtn: 'Live Preview',

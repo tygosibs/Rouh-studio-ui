@@ -1,0 +1,133 @@
+/* ==========================================================================
+   Rouh Control Studio — Cinematic Motion & 3D Interaction Package
+   File: css/rouh-animations.css
+   ========================================================================== */
+
+/* --- 1. Infinite Running Marquee --- */
+.rouh-marquee-wrapper {
+  overflow: hidden;
+  white-space: nowrap;
+  background: var(--accent-primary, #B55233);
+  color: #ffffff;
+  padding: 10px 0;
+  display: flex;
+  align-items: center;
+  position: relative;
+  z-index: 35;
+}
+
+.rouh-marquee-content {
+  display: inline-flex;
+  align-items: center;
+  gap: 32px;
+  min-width: 200%;
+  font-size: 0.85rem;
+  font-weight: 700;
+  animation: rouhMarquee 22s linear infinite;
+}
+
+.rouh-marquee-wrapper:hover .rouh-marquee-content {
+  animation-play-state: paused;
+}
+
+@keyframes rouhMarquee {
+  0% { transform: translateX(0%); }
+  100% { transform: translateX(50%); }
+}
+
+[dir="ltr"] .rouh-marquee-content {
+  animation-name: rouhMarqueeLtr;
+}
+
+@keyframes rouhMarqueeLtr {
+  0% { transform: translateX(0%); }
+  100% { transform: translateX(-50%); }
+}
+
+/* --- 2. Luxury Image Zoom & Light Shine on Cards --- */
+.product-card,
+.rouh-gallery-card {
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.5s ease;
+  will-change: transform;
+}
+
+[data-shine="on"] .product-card img,
+[data-shine="on"] .rouh-gallery-card img {
+  transition: transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+[data-shine="on"] .product-card:hover img,
+[data-shine="on"] .rouh-gallery-card:hover img {
+  transform: scale(1.07);
+}
+
+[data-shine="on"] .product-card::after,
+[data-shine="on"] .rouh-gallery-card::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 50%;
+  height: 100%;
+  background: linear-gradient(to right, transparent, rgba(255, 255, 255, 0.25), transparent);
+  transform: skewX(-25deg);
+  transition: left 0.7s ease;
+  pointer-events: none;
+  z-index: 4;
+}
+
+[data-shine="on"] .product-card:hover::after,
+[data-shine="on"] .rouh-gallery-card:hover::after {
+  left: 150%;
+}
+
+/* --- 3. Scroll Reveal States (AOS / GSAP Style) --- */
+[data-motion="smooth-up"] .rouh-reveal,
+[data-motion="slide-sides"] .rouh-reveal,
+[data-motion="zoom-in"] .rouh-reveal,
+[data-motion="flip-3d"] .rouh-reveal {
+  opacity: 0;
+  transition: opacity 0.85s cubic-bezier(0.16, 1, 0.3, 1),
+              transform 0.85s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* 1. Smooth Fade Up */
+[data-motion="smooth-up"] .rouh-reveal {
+  transform: translateY(44px);
+}
+[data-motion="smooth-up"] .rouh-reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* 2. Slide Alternating */
+[data-motion="slide-sides"] .rouh-reveal:nth-child(odd) {
+  transform: translateX(48px);
+}
+[data-motion="slide-sides"] .rouh-reveal:nth-child(even) {
+  transform: translateX(-48px);
+}
+[data-motion="slide-sides"] .rouh-reveal.is-visible {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+/* 3. Camera Zoom Reveal */
+[data-motion="zoom-in"] .rouh-reveal {
+  transform: scale(0.9);
+}
+[data-motion="zoom-in"] .rouh-reveal.is-visible {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* 4. 3D Flip Perspective */
+[data-motion="flip-3d"] .rouh-reveal {
+  transform: perspective(800px) rotateX(12deg) translateY(28px);
+}
+[data-motion="flip-3d"] .rouh-reveal.is-visible {
+  opacity: 1;
+  transform: perspective(800px) rotateX(0deg) translateY(0);
+}

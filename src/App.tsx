@@ -5,6 +5,7 @@
 
 import { useEffect, useState } from 'react';
 import { ArrowRight, Sliders } from 'lucide-react';
+import { AnalyticsDashboard } from './components/AnalyticsDashboard';
 import { ExportModal } from './components/ExportModal';
 import { LandingRenderer } from './components/LandingRenderer';
 import { RouhQuickPanel } from './components/RouhQuickPanel';
@@ -26,6 +27,7 @@ import {
   toggleConfigLightDark,
 } from './data/themes';
 import {
+  MotionRevealStyle,
   PageConfig,
   StoreLayoutMode,
   ThemePreset,
@@ -33,6 +35,7 @@ import {
   UiLanguage,
   UiThemeMode,
 } from './types/studio';
+import { trackAnalyticsEvent } from './utils/analytics';
 
 declare global {
   interface Window {
@@ -57,6 +60,12 @@ function mergeWithDefaults(raw: Partial<PageConfig>): PageConfig {
     storeLayout: raw.storeLayout || base.storeLayout || 'grid',
     cardRadius: typeof raw.cardRadius === 'number' ? raw.cardRadius : base.cardRadius ?? 14,
     gridGap: typeof raw.gridGap === 'number' ? raw.gridGap : base.gridGap ?? 24,
+    motionStyle: raw.motionStyle || base.motionStyle || 'none',
+    tilt3D: typeof raw.tilt3D === 'boolean' ? raw.tilt3D : base.tilt3D ?? false,
+    shineEffect: typeof raw.shineEffect === 'boolean' ? raw.shineEffect : base.shineEffect ?? false,
+    smoothScroll: typeof raw.smoothScroll === 'boolean' ? raw.smoothScroll : base.smoothScroll ?? true,
+    marqueeEnabled: typeof raw.marqueeEnabled === 'boolean' ? raw.marqueeEnabled : base.marqueeEnabled ?? false,
+    marqueeText: typeof raw.marqueeText === 'string' ? raw.marqueeText : base.marqueeText,
     headingScale: typeof raw.headingScale === 'number' ? raw.headingScale : base.headingScale ?? 100,
     bodyScale: typeof raw.bodyScale === 'number' ? raw.bodyScale : base.bodyScale ?? 100,
     sectionOrder:
@@ -127,6 +136,12 @@ export default function App() {
       theme: config.rouhThemeId || 'aswan-clay',
       typography: config.typographyPersona || 'heritage',
       layout: config.storeLayout || 'grid',
+      motion: config.motionStyle || 'none',
+      tilt3D: config.tilt3D ?? false,
+      shineEffect: config.shineEffect ?? false,
+      smoothScroll: config.smoothScroll ?? true,
+      marqueeEnabled: config.marqueeEnabled ?? false,
+      marqueeText: config.marqueeText || '',
       borderRadius: `${config.cardRadius ?? 14}px`,
       gridGap: `${config.gridGap ?? 24}px`,
       headingScale: config.headingScale ?? 100,
@@ -172,6 +187,25 @@ export default function App() {
             const lay = (parsed.layout || parsed.storeLayout) as StoreLayoutMode | undefined;
             if (lay && ['grid', 'masonry', 'editorial', 'bento'].includes(lay)) {
               next = { ...next, storeLayout: lay };
+            }
+            const motion = (parsed.motion || parsed.motionStyle) as MotionRevealStyle | undefined;
+            if (motion && ['none', 'smooth-up', 'slide-sides', 'zoom-in', 'flip-3d'].includes(motion)) {
+              next = { ...next, motionStyle: motion };
+            }
+            if (typeof parsed.tilt3D === 'boolean') {
+              next = { ...next, tilt3D: parsed.tilt3D };
+            }
+            if (typeof parsed.shineEffect === 'boolean') {
+              next = { ...next, shineEffect: parsed.shineEffect };
+            }
+            if (typeof parsed.smoothScroll === 'boolean') {
+              next = { ...next, smoothScroll: parsed.smoothScroll };
+            }
+            if (typeof parsed.marqueeEnabled === 'boolean') {
+              next = { ...next, marqueeEnabled: parsed.marqueeEnabled };
+            }
+            if (typeof parsed.marqueeText === 'string') {
+              next = { ...next, marqueeText: parsed.marqueeText };
             }
             const rawRadius = parsed.borderRadius ?? parsed.cardRadius;
             if (typeof rawRadius === 'number') {
@@ -219,6 +253,12 @@ export default function App() {
       },
     };
   }, [config]);
+
+  useEffect(() => {
+    if (activeTab === 'preview') {
+      trackAnalyticsEvent('page_view', config.brandName || config.themeId, config.themeId);
+    }
+  }, [activeTab, config.brandName, config.themeId]);
 
   const handleToggleUiLang = () => {
     const nextLang: UiLanguage = uiLang === 'ar' ? 'en' : 'ar';
@@ -327,6 +367,17 @@ export default function App() {
               onChange={(updater) => setConfig((prev) => updater(prev))}
               onResetTheme={handleResetTheme}
               onOpenFullscreen={() => setActiveTab('preview')}
+            />
+          )}
+
+          {activeTab === 'analytics' && (
+            <AnalyticsDashboard
+              config={config}
+              uiLang={uiLang}
+              onLoadConfigFromServer={(loaded) => {
+                setConfig(mergeWithDefaults(loaded));
+                setActiveTab('studio');
+              }}
             />
           )}
         </div>

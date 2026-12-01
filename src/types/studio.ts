@@ -77,6 +77,8 @@ export type OfferDisplayMode =
   | 'bottom-carousel'
   | 'inline-section';
 export type OfferMotionStyle = 'slide-rtl' | 'slide-ltr' | 'fade' | 'spotlight-pulse';
+export type MotionNature = 'static' | 'kinetic';
+export type MotionRevealStyle = 'none' | 'smooth-up' | 'slide-sides' | 'zoom-in' | 'flip-3d';
 
 export interface NavLinkItem {
   id: string;
@@ -237,6 +239,12 @@ export interface PageConfig {
   storeLayout: StoreLayoutMode;
   cardRadius: number;
   gridGap: number;
+  motionStyle: MotionRevealStyle;
+  tilt3D: boolean;
+  shineEffect: boolean;
+  smoothScroll: boolean;
+  marqueeEnabled: boolean;
+  marqueeText: string;
   direction: 'rtl' | 'ltr';
   language: 'ar' | 'en';
   typographyPersona: TypographyPersona;
@@ -310,6 +318,7 @@ export interface ThemePreset {
   recommendedFor: string;
   recommendedForEn: string;
   isContemporarySuggestion?: boolean;
+  motionNature: MotionNature;
   previewAccent: string;
   previewBg: string;
   previewSurface: string;

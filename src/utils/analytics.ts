@@ -1,0 +1,212 @@
+import { PageConfig } from '../types/studio';
+
+export type AnalyticsEventType =
+  | 'pdf_download'
+  | 'coupon_copy'
+  | 'offer_claim'
+  | 'whatsapp_click'
+  | 'page_view';
+
+export interface AnalyticsEventRecord {
+  id: string;
+  type: AnalyticsEventType;
+  label: string;
+  meta?: string;
+  timestamp: string;
+}
+
+export interface AnalyticsSummary {
+  pageViews: number;
+  offerClaims: number;
+  whatsappClicks: number;
+  pdfDownloads: Record<string, number>;
+  couponCopies: Record<string, number>;
+  recentEvents: AnalyticsEventRecord[];
+}
+
+export interface LeadRecord {
+  id: string;
+  storeName: string;
+  offerId: string;
+  offerHeadline: string;
+  couponCode: string;
+  name: string;
+  phone: string;
+  createdAt: string;
+  webhookStatus: 'not-configured' | 'sent' | 'failed';
+}
+
+export interface StoreConfigRecord {
+  id: string;
+  brandName: string;
+  themeId: string;
+  updatedAt: string;
+  config: Partial<PageConfig>;
+}
+
+export interface WebhookSettings {
+  webhookUrl: string;
+  enabled: boolean;
+  lastStatus?: string;
+  lastTriggeredAt?: string;
+}
+
+export async function trackAnalyticsEvent(
+  type: AnalyticsEventType,
+  label: string,
+  meta?: string
+): Promise<void> {
+  try {
+    await fetch('/api/analytics/event', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ type, label, meta }),
+      keepalive: true,
+    });
+  } catch {
+    // Non-blocking telemetry
+  }
+}
+
+export async function submitOfferLead(payload: {
+  storeName: string;
+  offerId: string;
+  offerHeadline: string;
+  couponCode: string;
+  name: string;
+  phone: string;
+}): Promise<{ ok: boolean; lead?: LeadRecord }> {
+  try {
+    const res = await fetch('/api/leads', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) return { ok: false };
+    return (await res.json()) as { ok: boolean; lead: LeadRecord };
+  } catch {
+    return { ok: false };
+  }
+}
+
+export async function fetchAnalyticsData(): Promise<{
+  analytics: AnalyticsSummary;
+  totalLeads: number;
+} | null> {
+  try {
+    const res = await fetch('/api/analytics');
+    if (!res.ok) return null;
+    return (await res.json()) as { analytics: AnalyticsSummary; totalLeads: number };
+  } catch {
+    return null;
+  }
+}
+
+export async function fetchLeadsData(): Promise<LeadRecord[]> {
+  try {
+    const res = await fetch('/api/leads');
+    if (!res.ok) return [];
+    const data = (await res.json()) as { leads: LeadRecord[] };
+    return Array.isArray(data.leads) ? data.leads : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function fetchStoreConfigs(): Promise<StoreConfigRecord[]> {
+  try {
+    const res = await fetch('/api/store-configs');
+    if (!res.ok) return [];
+    const data = (await res.json()) as { configs: StoreConfigRecord[] };
+    return Array.isArray(data.configs) ? data.configs : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function saveStoreConfigToDb(payload: {
+  id?: string;
+  brandName: string;
+  themeId: string;
+  config: PageConfig;
+}): Promise<{ ok: boolean; record?: StoreConfigRecord }> {
+  try {
+    const res = await fetch('/api/store-configs', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) return { ok: false };
+    return (await res.json()) as { ok: boolean; record: StoreConfigRecord };
+  } catch {
+    return { ok: false };
+  }
+}
+
+export async function deleteStoreConfigFromDb(id: string): Promise<boolean> {
+  try {
+    const res = await fetch(`/api/store-configs/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+export async function fetchWebhookConfig(): Promise<WebhookSettings | null> {
+  try {
+    const res = await fetch('/api/webhook');
+    if (!res.ok) return null;
+    const data = (await res.json()) as { webhook: WebhookSettings };
+    return data.webhook;
+  } catch {
+    return null;
+  }
+}
+
+export async function saveWebhookConfig(
+  webhookUrl: string,
+  enabled: boolean
+): Promise<{ ok: boolean; webhook?: WebhookSettings; error?: string }> {
+  try {
+    const res = await fetch('/api/webhook', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ webhookUrl, enabled }),
+    });
+    const data = (await res.json()) as {
+      ok?: boolean;
+      webhook?: WebhookSettings;
+      error?: string;
+    };
+    return { ok: res.ok && Boolean(data.ok), webhook: data.webhook, error: data.error };
+  } catch {
+    return { ok: false, error: 'Network error' };
+  }
+}
+
+export async function triggerWebhookTest(): Promise<{
+  ok: boolean;
+  status?: string;
+  webhook?: WebhookSettings;
+  error?: string;
+}> {
+  try {
+    const res = await fetch('/api/webhook/test', { method: 'POST' });
+    const data = (await res.json()) as {
+      ok?: boolean;
+      status?: string;
+      webhook?: WebhookSettings;
+      error?: string;
+    };
+    return {
+      ok: res.ok && Boolean(data.ok),
+      status: data.status,
+      webhook: data.webhook,
+      error: data.error,
+    };
+  } catch {
+    return { ok: false, error: 'Network error' };
+  }
+}

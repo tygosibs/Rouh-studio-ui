@@ -8,6 +8,12 @@
     paletteId: null,
     typography: "heritage",
     layout: "grid",
+    motion: "smooth-up",
+    tilt3D: true,
+    shineEffect: true,
+    smoothScroll: true,
+    marqueeEnabled: false,
+    marqueeText: "أهلاً بكم في معرضنا الفني — قطع يدوية صُنعت بشغف في مصر",
     borderRadius: "14px",
     gridGap: "24px",
     accentColor: null,
@@ -40,6 +46,15 @@
 
     if (state.layout) {
       root.setAttribute("data-layout", state.layout);
+    }
+
+    root.setAttribute("data-motion", state.motion || "smooth-up");
+    root.setAttribute("data-tilt", state.tilt3D ? "on" : "off");
+    root.setAttribute("data-shine", state.shineEffect ? "on" : "off");
+    root.style.scrollBehavior = state.smoothScroll ? "smooth" : "auto";
+
+    if (global.RouhMotionEngine && typeof global.RouhMotionEngine.setMotionStyle === "function") {
+      global.RouhMotionEngine.setMotionStyle(state.motion || "smooth-up");
     }
 
     if (state.borderRadius) {
@@ -79,6 +94,19 @@
     setLayout(layout) {
       return applyStateToDom({ ...state, layout });
     },
+    setMotion(motionStyle) {
+      return applyStateToDom({ ...state, motion: motionStyle });
+    },
+    setTilt3D(enabled) {
+      return applyStateToDom({ ...state, tilt3D: Boolean(enabled) });
+    },
+    setMarquee(enabled, text) {
+      return applyStateToDom({
+        ...state,
+        marqueeEnabled: Boolean(enabled),
+        marqueeText: typeof text === "string" ? text : state.marqueeText
+      });
+    },
     setBorderRadius(radiusPx) {
       const val = typeof radiusPx === "number" ? `${radiusPx}px` : String(radiusPx);
       return applyStateToDom({ ...state, borderRadius: val });
@@ -111,6 +139,12 @@
               : null),
           typography: parsed.typography || parsed.typographyPersona || state.typography,
           layout: parsed.layout || parsed.storeLayout || state.layout,
+          motion: parsed.motion || parsed.motionStyle || state.motion,
+          tilt3D: typeof parsed.tilt3D === "boolean" ? parsed.tilt3D : state.tilt3D,
+          shineEffect: typeof parsed.shineEffect === "boolean" ? parsed.shineEffect : state.shineEffect,
+          smoothScroll: typeof parsed.smoothScroll === "boolean" ? parsed.smoothScroll : state.smoothScroll,
+          marqueeEnabled: typeof parsed.marqueeEnabled === "boolean" ? parsed.marqueeEnabled : state.marqueeEnabled,
+          marqueeText: typeof parsed.marqueeText === "string" ? parsed.marqueeText : state.marqueeText,
           borderRadius:
             parsed.borderRadius ||
             (typeof parsed.cardRadius === "number" ? `${parsed.cardRadius}px` : state.borderRadius),
@@ -120,7 +154,7 @@
               : typeof parsed.gridGap === "number"
               ? `${parsed.gridGap}px`
               : state.gridGap,
-          accentColor: parsed.accentColor || (parsed.colors && parsed.colors.accent) || null,
+          accentColor: parsed.accentColor || parsed.customAccent || (parsed.colors && parsed.colors.accent) || null,
           showArtistStory:
             typeof parsed.showArtistStory === "boolean"
               ? parsed.showArtistStory
